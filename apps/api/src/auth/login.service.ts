@@ -2,12 +2,18 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import { ErrorCode } from '@leaves/shared/enums';
 import type { Connection, Model } from 'mongoose';
-import { userRegisteredDetails } from '../audit/audit-details';
+import {
+  userRegisteredDetails,
+  userRelinkedDetails,
+} from '../audit/audit-details';
 import { AuditService } from '../audit/audit.service';
 import { AppException } from '../common/app-exception';
+import { CLOCK, type Clock } from '../common/clock';
 import { APP_CONFIG } from '../config/config.module';
 import type { AppConfig } from '../config/env.schema';
 import { withTransaction } from '../database/transaction';
+import { Leave } from '../leaves/leave.schema';
+import { RefreshToken } from './refresh-token.schema';
 import { User } from '../users/user.schema';
 import {
   GOOGLE_VERIFIER,
@@ -62,11 +68,23 @@ function reason(e: unknown, idToken: string): string {
 
 type StoredUser = User;
 
+/** Relink candidate: active and never signed in (null or missing). */
+const RELINKABLE = { active: true, lastLoginAt: null } as const;
+
 /**
  * AUTH-01: Google sign-in. Verifies the ID token, enforces the hosted
  * domain, registers an unknown account on first login (with a
  * `USER_REGISTERED` audit entry in the same transaction) and starts an
  * AUTH-02 session. No approval step exists.
+ *
+ * Relink: the old app signed users in by email and stored the Google `sub`
+ * only once, so a migrated user's `id` can differ from the current `sub`
+ * (e.g. a recreated Google account). An unknown `sub` whose verified
+ * hosted-domain email belongs to an active user that never signed in to
+ * this app (`lastLoginAt` null) takes over that user: `id` and the leave
+ * references move to the new `sub` in one transaction with a
+ * `USER_RELINKED` audit entry. A user that already signed in here is a real
+ * conflict and stays a 409.
  */
 @Injectable()
 export class LoginService {
@@ -75,10 +93,14 @@ export class LoginService {
   constructor(
     @Inject(GOOGLE_VERIFIER) private readonly verifier: GoogleVerifier,
     @InjectModel(User.name) private readonly users: Model<User>,
+    @InjectModel(Leave.name) private readonly leaves: Model<Leave>,
+    @InjectModel(RefreshToken.name)
+    private readonly tokens: Model<RefreshToken>,
     @InjectConnection() private readonly connection: Connection,
     private readonly audit: AuditService,
     private readonly sessions: SessionService,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
+    @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
   async loginWithGoogle(idToken: string): Promise<IssuedSession> {
@@ -106,7 +128,7 @@ export class LoginService {
 
     const user =
       (await this.users.findOne({ id: identity.sub }).lean()) ??
-      (await this.register(identity));
+      (await this.relinkOrRegister(identity));
     if (!user.active) {
       throw new AppException(
         403,
@@ -115,7 +137,85 @@ export class LoginService {
       );
     }
     const current = await this.syncEmail(user, identity);
+    // Not an edit of the user: `updatedAt` stays.
+    await this.users.updateOne(
+      { id: current.id },
+      { $set: { lastLoginAt: this.clock.now() } },
+      { timestamps: false },
+    );
     return this.sessions.startSession(current);
+  }
+
+  /** Unknown `sub`: relink a never-signed-in user with its email, or register. */
+  private async relinkOrRegister(
+    identity: GoogleIdentity,
+  ): Promise<StoredUser> {
+    const email = normalizeEmail(identity.email);
+    const candidate = await this.users
+      .findOne({ email, id: { $ne: identity.sub }, ...RELINKABLE }, { id: 1 })
+      .lean();
+    if (candidate) {
+      const relinked = await this.relink(candidate.id, identity.sub, email);
+      if (relinked) return relinked;
+    }
+    // No candidate, or a parallel login changed it: the usual path (409
+    // when the email is still taken by another user).
+    return this.register(identity);
+  }
+
+  /**
+   * Moves user `oldId` to `newId` (the Google `sub`) with its leave
+   * references, in one transaction with the `USER_RELINKED` entry. Native
+   * collection writes: `id`, `requesterId` and `userId` are immutable in
+   * the Mongoose schemas. Returns null when the user no longer qualifies
+   * (a parallel login relinked it first: the caller re-reads by `sub`).
+   */
+  private async relink(
+    oldId: string,
+    newId: string,
+    email: string,
+  ): Promise<StoredUser | null> {
+    const moved = await withTransaction(this.connection, async (session) => {
+      const res = await this.users.collection.updateOne(
+        { id: oldId, email, ...RELINKABLE },
+        { $set: { id: newId, updatedAt: this.clock.now() } },
+        { session },
+      );
+      if (res.modifiedCount !== 1) return null;
+      const requester = await this.leaves.collection.updateMany(
+        { requesterId: oldId },
+        { $set: { requesterId: newId } },
+        { session },
+      );
+      const approver = await this.leaves.collection.updateMany(
+        { approverId: oldId },
+        { $set: { approverId: newId } },
+        { session },
+      );
+      // Sessions of the old id cannot exist (never signed in); drop any.
+      await this.tokens.collection.deleteMany({ userId: oldId }, { session });
+      await this.audit.record(session, {
+        actorType: 'user',
+        actorId: newId,
+        action: 'USER_RELINKED',
+        targetType: 'USER',
+        targetId: newId,
+        details: userRelinkedDetails(oldId, newId),
+      });
+      return {
+        leavesAsRequester: requester.modifiedCount,
+        leavesAsApprover: approver.modifiedCount,
+      };
+    });
+    if (moved) {
+      this.logger.warn({
+        msg: 'User relinked to a new Google account',
+        previousUserId: oldId,
+        userId: newId,
+        ...moved,
+      });
+    }
+    return this.users.findOne({ id: newId }).lean();
   }
 
   /** First login of an unknown `sub`; a parallel first login re-reads. */

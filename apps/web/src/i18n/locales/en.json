@@ -227,6 +227,7 @@
       "LEAVE_REJECTED": "Leave rejected",
       "LEAVE_DELETED": "Leave deleted",
       "USER_REGISTERED": "User registered",
+      "USER_RELINKED": "Google account relinked",
       "USER_UPDATED": "User updated",
       "USER_ROLE_CHANGED": "Role changed",
       "USER_DEACTIVATED": "User deactivated",

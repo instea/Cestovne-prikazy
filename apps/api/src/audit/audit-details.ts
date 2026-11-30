@@ -59,6 +59,12 @@ export function leaveDecisionDetails(
   };
 }
 
+/** `USER_RELINKED`: the user's `id` changed to the current Google `sub`. */
+export const userRelinkedDetails = (previousId: string, newId: string) => ({
+  before: { id: previousId },
+  after: { id: newId },
+});
+
 /** `USER_REGISTERED`. */
 export function userRegisteredDetails(user: {
   email: string;

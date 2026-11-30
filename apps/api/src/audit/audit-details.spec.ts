@@ -11,6 +11,7 @@ import {
   userChangeDrafts,
   userDeactivatedDetails,
   userRegisteredDetails,
+  userRelinkedDetails,
 } from './audit-details';
 
 const leave = {
@@ -144,6 +145,13 @@ describe('user details', () => {
         isAdmin: false,
         active: true,
       },
+    });
+  });
+
+  it('USER_RELINKED has the previous and the new id', () => {
+    expect(userRelinkedDetails('old-sub', 'new-sub')).toEqual({
+      before: { id: 'old-sub' },
+      after: { id: 'new-sub' },
     });
   });
 

@@ -75,6 +75,15 @@ describe('audit details formatter (NFR-06)', () => {
     ).toEqual(['email: a@instea.co', 'firstName: A', 'isAdmin: No']);
   });
 
+  it('shows the id change of a relink', () => {
+    expect(
+      lines('USER_RELINKED', {
+        before: { id: 'old-sub' },
+        after: { id: 'new-sub' },
+      }),
+    ).toEqual(['id: old-sub → new-sub']);
+  });
+
   it('shows a dash for data export and missing details', () => {
     expect(lines('USER_DATA_EXPORTED', null)).toEqual(['–']);
     expect(lines('USER_UPDATED', null)).toEqual(['–']);

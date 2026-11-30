@@ -6,6 +6,7 @@ import { AuditModule } from '../audit/audit.module';
 import { CLOCK, type Clock } from '../common/clock';
 import { APP_CONFIG } from '../config/config.module';
 import type { AppConfig } from '../config/env.schema';
+import { LeavesModule } from '../leaves/leaves.module';
 import { UsersModule } from '../users/users.module';
 import { AccessTokenGuard } from './access-token.guard';
 import { AccessTokenService } from './access-token.service';
@@ -26,6 +27,8 @@ import { SessionService } from './session.service';
 @Module({
   imports: [
     UsersModule,
+    // Leave model for the AUTH-01 relink (leave references move with the user).
+    LeavesModule,
     AuditModule,
     MongooseModule.forFeature([
       { name: RefreshToken.name, schema: RefreshTokenSchema },

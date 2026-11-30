@@ -21,6 +21,8 @@ export interface SeedUserOptions {
   email?: string;
   firstName?: string;
   surname?: string;
+  /** Last sign-in to this app; default `null` (never, like a migrated user). */
+  lastLoginAt?: Date | null;
 }
 
 export async function seedUser(
@@ -39,6 +41,7 @@ export async function seedUser(
     isAdmin: options.isAdmin ?? false,
     active,
     deactivatedAt: active ? null : clock.now(),
+    lastLoginAt: options.lastLoginAt ?? null,
   });
   return doc.toObject();
 }

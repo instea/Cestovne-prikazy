@@ -229,6 +229,7 @@
       "LEAVE_REJECTED": "Neprítomnosť zamietnutá",
       "LEAVE_DELETED": "Neprítomnosť vymazaná",
       "USER_REGISTERED": "Používateľ zaregistrovaný",
+      "USER_RELINKED": "Google účet prepojený",
       "USER_UPDATED": "Používateľ upravený",
       "USER_ROLE_CHANGED": "Zmena roly",
       "USER_DEACTIVATED": "Používateľ deaktivovaný",

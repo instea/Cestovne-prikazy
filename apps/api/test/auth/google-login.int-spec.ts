@@ -8,10 +8,11 @@ import { setupServer } from 'msw/node';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { AuditLog } from '../../src/audit/audit-log.schema';
 import { RefreshToken } from '../../src/auth/refresh-token.schema';
+import { Leave } from '../../src/leaves/leave.schema';
 import { User } from '../../src/users/user.schema';
 import { useTestApp } from '../support/app';
 import { makeIdToken } from '../support/google';
-import { seedUser } from '../support/seed';
+import { seedLeave, seedUser } from '../support/seed';
 import { TEST_CLOCK_START } from '../support/test-clock';
 
 /** AUTH-01 `POST /api/auth/google` and `GET /api/auth/config`. */
@@ -23,6 +24,7 @@ const tokens = () =>
   ctx().app.get<Model<RefreshToken>>(getModelToken(RefreshToken.name));
 const audit = () =>
   ctx().app.get<Model<AuditLog>>(getModelToken(AuditLog.name));
+const leaves = () => ctx().app.get<Model<Leave>>(getModelToken(Leave.name));
 
 let n = 0;
 const uniqueSub = () => `sub-${Date.now()}-${++n}`;
@@ -169,7 +171,9 @@ describe('POST /api/auth/google', () => {
   });
 
   it('409 LOGIN_FAILED for an unknown sub whose email belongs to another user; nothing written', async () => {
-    const existing = await seedUser(ctx().app);
+    const existing = await seedUser(ctx().app, {
+      lastLoginAt: new Date(TEST_CLOCK_START),
+    });
     const sub = uniqueSub();
     const before = await users().countDocuments();
     const res = await login(
@@ -300,6 +304,17 @@ describe('POST /api/auth/google', () => {
     expect(refreshCookieOf(res)).toBeUndefined();
   });
 
+  it('stores lastLoginAt on every login without touching updatedAt', async () => {
+    const user = await seedUser(ctx().app);
+    const res = await login(
+      await makeIdToken({ sub: user.id, email: user.email }),
+    );
+    expect(res.status).toBe(200);
+    const stored = await users().findOne({ id: user.id }).lean();
+    expect(stored?.lastLoginAt).toEqual(new Date(TEST_CLOCK_START));
+    expect(stored?.updatedAt).toEqual(user.updatedAt);
+  });
+
   it('two parallel first logins of one sub: one user, one audit entry, both 200', async () => {
     const sub = uniqueSub();
     const token = await makeIdToken({ sub, email: `${sub}@instea.co` });
@@ -323,6 +338,122 @@ describe('POST /api/auth/google', () => {
     const res = await ctx().request().post('/api/auth/google').send(body);
     expect(res.status).toBe(400);
     expect(codeOf(res)).toBe(ErrorCode.VALIDATION_FAILED);
+  });
+});
+
+describe('POST /api/auth/google relink (migrated user, new Google sub)', () => {
+  it('moves a never-signed-in user and its leaves to the new sub: 200, one USER_RELINKED', async () => {
+    const legacy = await seedUser(ctx().app, {
+      firstName: 'Stano',
+      surname: 'Migrated',
+      isAdmin: true,
+    });
+    const colleague = await seedUser(ctx().app);
+    const own = await seedLeave(ctx().app, { requester: legacy });
+    const approved = await seedLeave(ctx().app, {
+      requester: colleague,
+      approver: legacy,
+    });
+    const sub = uniqueSub();
+
+    const res = await login(
+      await makeIdToken({ sub, email: legacy.email.toUpperCase() }),
+    );
+
+    expect(res.status).toBe(200);
+    expect((res.body as SessionDto).user).toMatchObject({
+      id: sub,
+      email: legacy.email,
+      firstName: 'Stano',
+      surname: 'Migrated',
+      isAdmin: true,
+      active: true,
+    });
+    expect(refreshCookieOf(res)).toBeDefined();
+    expect(await users().countDocuments({ id: legacy.id })).toBe(0);
+    const stored = await users().findOne({ id: sub }).lean();
+    expect(stored).toMatchObject({
+      email: legacy.email,
+      createdAt: legacy.createdAt,
+      lastLoginAt: new Date(TEST_CLOCK_START),
+    });
+    expect(
+      await leaves().findOne({ id: own.id }, { requesterId: 1 }).lean(),
+    ).toMatchObject({ requesterId: sub });
+    expect(
+      await leaves()
+        .findOne({ id: approved.id }, { requesterId: 1, approverId: 1 })
+        .lean(),
+    ).toMatchObject({ requesterId: colleague.id, approverId: sub });
+    const entries = await audit()
+      .find({ action: 'USER_RELINKED', targetId: sub })
+      .lean();
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toMatchObject({
+      actorType: 'user',
+      actorId: sub,
+      targetType: 'USER',
+      details: { before: { id: legacy.id }, after: { id: sub } },
+    });
+    expect(
+      await audit().countDocuments({
+        action: 'USER_REGISTERED',
+        targetId: sub,
+      }),
+    ).toBe(0);
+    expect(await tokens().countDocuments({ userId: sub })).toBe(1);
+  });
+
+  it('relinks once: the next login of the same sub is a normal login', async () => {
+    const legacy = await seedUser(ctx().app);
+    const sub = uniqueSub();
+    const token = await makeIdToken({ sub, email: legacy.email });
+    expect((await login(token)).status).toBe(200);
+    expect((await login(token)).status).toBe(200);
+    expect(
+      await audit().countDocuments({ action: 'USER_RELINKED', targetId: sub }),
+    ).toBe(1);
+  });
+
+  it('two parallel relink logins: both 200, one USER_RELINKED', async () => {
+    const legacy = await seedUser(ctx().app);
+    const sub = uniqueSub();
+    const token = await makeIdToken({ sub, email: legacy.email });
+    const [a, b] = await Promise.all([login(token), login(token)]);
+    expect([a.status, b.status]).toEqual([200, 200]);
+    expect(await users().countDocuments({ email: legacy.email })).toBe(1);
+    expect(
+      await audit().countDocuments({ action: 'USER_RELINKED', targetId: sub }),
+    ).toBe(1);
+  });
+
+  it('409 LOGIN_FAILED for a deactivated user: nothing moved', async () => {
+    const legacy = await seedUser(ctx().app, { active: false });
+    const own = await seedLeave(ctx().app, { requester: legacy });
+    const sub = uniqueSub();
+    const res = await login(await makeIdToken({ sub, email: legacy.email }));
+    expect(res.status).toBe(409);
+    expect(codeOf(res)).toBe(ErrorCode.LOGIN_FAILED);
+    expect(await users().countDocuments({ id: legacy.id })).toBe(1);
+    expect(await users().countDocuments({ id: sub })).toBe(0);
+    expect(
+      await leaves().findOne({ id: own.id }, { requesterId: 1 }).lean(),
+    ).toMatchObject({ requesterId: legacy.id });
+    expect(await audit().countDocuments({ targetId: sub })).toBe(0);
+  });
+
+  it('409 LOGIN_FAILED once the user signed in with its own sub', async () => {
+    const legacy = await seedUser(ctx().app);
+    expect(
+      (await login(await makeIdToken({ sub: legacy.id, email: legacy.email })))
+        .status,
+    ).toBe(200);
+    const res = await login(
+      await makeIdToken({ sub: uniqueSub(), email: legacy.email }),
+    );
+    expect(res.status).toBe(409);
+    expect(codeOf(res)).toBe(ErrorCode.LOGIN_FAILED);
+    expect(await users().countDocuments({ id: legacy.id })).toBe(1);
   });
 });
 

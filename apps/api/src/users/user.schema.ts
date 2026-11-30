@@ -41,6 +41,14 @@ export class User {
   @Prop({ type: Date, default: null })
   anonymizedAt!: Date | null;
 
+  /**
+   * Last successful Google sign-in (AUTH-01); `null` (or missing, as written
+   * by MIG-01) = never signed in to this app. Gates the relink of a migrated
+   * user whose stored `id` is not the current Google `sub`. Not in the API.
+   */
+  @Prop({ type: Date, default: null })
+  lastLoginAt!: Date | null;
+
   createdAt!: Date;
   updatedAt!: Date;
 }
