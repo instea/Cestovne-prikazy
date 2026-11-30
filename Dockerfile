@@ -34,6 +34,12 @@ ARG APP_VERSION=0.0.0-dev
 ENV NODE_ENV=production \
     APP_VERSION=$APP_VERSION \
     PORT=4100
+# Debian security fixes newer than the pinned base image (NFR-04: the Trivy
+# image scan fails on fixed HIGH/CRITICAL OS packages). Upgrades installed
+# packages only, adds none; the apt lists are removed again.
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/*
 # npm and Corepack are not needed at runtime; removing them shrinks the
 # attack surface scanned by Trivy (NFR-04).
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
