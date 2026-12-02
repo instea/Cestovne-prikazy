@@ -14,8 +14,8 @@ import { showSuccessToast } from '../ui/toast-store';
 import { formatUserRefLabel } from './leave-format';
 import { canDeleteLeave } from './leave-permissions';
 
-const dangerButton =
-  'rounded bg-red-600 px-3 py-1 text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50';
+/** Row action: outline danger (solid red is for the confirm dialog, §9). */
+const dangerButton = 'btn btn-danger-outline btn-sm';
 
 function ConfirmDeleteDialog({
   leave,

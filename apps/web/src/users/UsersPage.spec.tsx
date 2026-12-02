@@ -88,7 +88,7 @@ describe('/users (USR-01)', () => {
     const dana = rowOf('dana@instea.co');
     expect(within(dana).getByText('No')).toBeInTheDocument();
     expect(within(dana).getByText('Deactivated')).toBeInTheDocument();
-    expect(dana).toHaveClass('text-slate-400'); // muted
+    expect(dana).toHaveClass('row-muted'); // muted
 
     // Empty first name: no comma part.
     expect(

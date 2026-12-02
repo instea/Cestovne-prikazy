@@ -74,9 +74,11 @@ export function LeavesCalendar({
         />
       )}
       {leaves && events.length === 0 && (
-        <p className="text-slate-600">{t('leaves.calendar.empty')}</p>
+        <p className="text-sm text-brand-ink/70">
+          {t('leaves.calendar.empty')}
+        </p>
       )}
-      <div className="relative" data-testid="leaves-calendar">
+      <div className="leaves-calendar relative" data-testid="leaves-calendar">
         <FullCalendar
           plugins={PLUGINS}
           initialView="dayGridMonth"
@@ -87,12 +89,12 @@ export function LeavesCalendar({
           editable={false}
           selectable={false}
           // Readable on the light palette and on 50% PENDING backgrounds.
-          eventContrastColor="#1e293b"
+          eventContrastColor="#0f172a"
           height="auto"
           events={events}
         />
         {loading && (
-          <div className="absolute inset-0 z-10 flex items-center justify-center bg-white/70">
+          <div className="absolute inset-0 z-10 flex items-center justify-center rounded-2xl bg-surface-card/70">
             <Spinner label={t('leaves.list.loading')} />
           </div>
         )}

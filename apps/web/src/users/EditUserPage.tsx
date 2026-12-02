@@ -88,8 +88,10 @@ function EditUserForm({ user }: { user: UserDto }) {
     const inputId = `${id}-${field}`;
     const message = messages[field];
     return (
-      <div className="flex flex-col gap-1">
-        <label htmlFor={inputId}>{t(`users.edit.${field}`)}</label>
+      <div className="field">
+        <label htmlFor={inputId} className="field-label">
+          {t(`users.edit.${field}`)}
+        </label>
         <input
           id={inputId}
           className={inputClass}
@@ -99,7 +101,7 @@ function EditUserForm({ user }: { user: UserDto }) {
           onChange={(e) => setNames({ ...names, [field]: e.target.value })}
         />
         {message && (
-          <span id={`${inputId}-error`} className="text-sm text-red-700">
+          <span id={`${inputId}-error`} className="field-error">
             {message}
           </span>
         )}
@@ -115,7 +117,7 @@ function EditUserForm({ user }: { user: UserDto }) {
 
   return (
     <form
-      className="flex max-w-md flex-col gap-4"
+      className="form-panel"
       noValidate
       onSubmit={(e) => {
         e.preventDefault();
@@ -123,8 +125,10 @@ function EditUserForm({ user }: { user: UserDto }) {
         save.mutate(changes);
       }}
     >
-      <div className="flex flex-col gap-1">
-        <label htmlFor={`${id}-email`}>{t('users.edit.email')}</label>
+      <div className="field">
+        <label htmlFor={`${id}-email`} className="field-label">
+          {t('users.edit.email')}
+        </label>
         <input
           id={`${id}-email`}
           className={readOnlyClass}
@@ -134,7 +138,7 @@ function EditUserForm({ user }: { user: UserDto }) {
       </div>
       {nameInput('firstName')}
       {nameInput('surname')}
-      <div className="flex items-center gap-2">
+      <div className="check-row">
         <input
           id={`${id}-admin`}
           type="checkbox"
@@ -143,8 +147,10 @@ function EditUserForm({ user }: { user: UserDto }) {
         />
         <label htmlFor={`${id}-admin`}>{t('users.edit.isAdmin')}</label>
       </div>
-      <div className="flex flex-col gap-1">
-        <label htmlFor={`${id}-status`}>{t('users.edit.status')}</label>
+      <div className="field">
+        <label htmlFor={`${id}-status`} className="field-label">
+          {t('users.edit.status')}
+        </label>
         <input
           id={`${id}-status`}
           className={readOnlyClass}
@@ -153,21 +159,21 @@ function EditUserForm({ user }: { user: UserDto }) {
         />
       </div>
       {save.isError && (
-        <p role="alert" className="rounded bg-red-100 p-3 text-red-700">
+        <p role="alert" className="alert-error">
           {errorMessage(save.error)}
         </p>
       )}
-      <div className="flex gap-3">
+      <div className="flex flex-wrap gap-3 pt-1">
         <button
           type="submit"
-          className="rounded bg-slate-800 px-3 py-1 text-white disabled:cursor-not-allowed disabled:opacity-50"
+          className="btn btn-primary"
           disabled={invalid || unchanged || save.isPending}
         >
           {t('common.save')}
         </button>
         <Link
           to="/users"
-          className="rounded border border-slate-300 px-3 py-1"
+          className="btn btn-secondary"
           aria-disabled={save.isPending}
         >
           {t('common.cancel')}
@@ -190,13 +196,15 @@ export function EditUserPage() {
     user.error.code === ErrorCode.USER_NOT_FOUND;
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-2xl font-semibold">{t('users.edit.title')}</h1>
+    <div className="page">
+      <h1 className="page-title">{t('users.edit.title')}</h1>
       {user.isPending && <Spinner />}
       {notFound && (
-        <div className="space-y-2">
-          <p role="alert">{t('errors.USER_NOT_FOUND')}</p>
-          <Link to="/users" className="text-blue-700 hover:underline">
+        <div className="space-y-3">
+          <p role="alert" className="alert-error">
+            {t('errors.USER_NOT_FOUND')}
+          </p>
+          <Link to="/users" className="link">
             {t('users.edit.backToUsers')}
           </Link>
         </div>

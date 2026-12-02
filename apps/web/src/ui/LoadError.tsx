@@ -12,14 +12,11 @@ export function LoadError({
 }) {
   const { t } = useTranslation();
   return (
-    <div
-      role="alert"
-      className="flex flex-wrap items-center gap-3 rounded bg-red-100 p-3 text-red-700"
-    >
+    <div role="alert" className="alert-error flex flex-wrap items-center gap-3">
       <span>{message}</span>
       <button
         type="button"
-        className="rounded border border-red-700 px-3 py-1 disabled:opacity-50"
+        className="btn btn-danger-outline btn-sm"
         disabled={retrying}
         onClick={onRetry}
       >

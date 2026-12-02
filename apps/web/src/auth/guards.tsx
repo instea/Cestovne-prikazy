@@ -23,7 +23,7 @@ export function RequireAuth() {
 export function Unauthorized() {
   const { t } = useTranslation();
   return (
-    <p role="alert" className="rounded bg-red-100 p-3 text-red-700">
+    <p role="alert" className="alert-error">
       {t('common.unauthorized')}
     </p>
   );

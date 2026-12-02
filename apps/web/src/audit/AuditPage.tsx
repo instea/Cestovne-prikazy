@@ -28,10 +28,9 @@ import {
 } from './audit-filter';
 
 const CLI = 'cli';
-const inputClass =
-  'rounded border border-slate-300 bg-white px-2 py-1 text-slate-800';
-const buttonClass =
-  'rounded bg-slate-800 px-3 py-1 text-white disabled:cursor-not-allowed disabled:opacity-50';
+const inputClass = 'input';
+/** Pagination (manual §3: outline "Next"). */
+const pageButtonClass = 'btn btn-secondary btn-sm';
 
 function byName(a: UserDto, b: UserDto): number {
   return formatUserName(a).localeCompare(formatUserName(b));
@@ -80,14 +79,16 @@ function FilterForm({ applied, users, onApply, onClear }: FilterFormProps) {
 
   return (
     <form
-      className="flex flex-wrap items-end gap-3"
+      className="card card-body flex flex-wrap items-start gap-4"
       onSubmit={(e) => {
         e.preventDefault();
         apply();
       }}
     >
-      <div className="flex flex-col">
-        <label htmlFor={`${id}-actor`}>{t('audit.filter.actor')}</label>
+      <div className="field">
+        <label htmlFor={`${id}-actor`} className="field-label">
+          {t('audit.filter.actor')}
+        </label>
         <select
           id={`${id}-actor`}
           className={inputClass}
@@ -110,8 +111,10 @@ function FilterForm({ applied, users, onApply, onClear }: FilterFormProps) {
           ))}
         </select>
       </div>
-      <div className="flex flex-col">
-        <label htmlFor={`${id}-ttype`}>{t('audit.filter.targetType')}</label>
+      <div className="field">
+        <label htmlFor={`${id}-ttype`} className="field-label">
+          {t('audit.filter.targetType')}
+        </label>
         <select
           id={`${id}-ttype`}
           className={inputClass}
@@ -132,8 +135,10 @@ function FilterForm({ applied, users, onApply, onClear }: FilterFormProps) {
           ))}
         </select>
       </div>
-      <div className="flex flex-col">
-        <label htmlFor={`${id}-tid`}>{t('audit.filter.targetId')}</label>
+      <div className="field">
+        <label htmlFor={`${id}-tid`} className="field-label">
+          {t('audit.filter.targetId')}
+        </label>
         <input
           id={`${id}-tid`}
           className={inputClass}
@@ -141,8 +146,10 @@ function FilterForm({ applied, users, onApply, onClear }: FilterFormProps) {
           onChange={(e) => setDraft({ ...draft, targetId: e.target.value })}
         />
       </div>
-      <div className="flex flex-col">
-        <label htmlFor={`${id}-action`}>{t('audit.filter.action')}</label>
+      <div className="field">
+        <label htmlFor={`${id}-action`} className="field-label">
+          {t('audit.filter.action')}
+        </label>
         <select
           id={`${id}-action`}
           multiple
@@ -164,8 +171,10 @@ function FilterForm({ applied, users, onApply, onClear }: FilterFormProps) {
           ))}
         </select>
       </div>
-      <div className="flex flex-col">
-        <label htmlFor={`${id}-from`}>{t('audit.filter.from')}</label>
+      <div className="field">
+        <label htmlFor={`${id}-from`} className="field-label">
+          {t('audit.filter.from')}
+        </label>
         <input
           id={`${id}-from`}
           type="date"
@@ -176,8 +185,10 @@ function FilterForm({ applied, users, onApply, onClear }: FilterFormProps) {
           }
         />
       </div>
-      <div className="flex flex-col">
-        <label htmlFor={`${id}-to`}>{t('audit.filter.to')}</label>
+      <div className="field">
+        <label htmlFor={`${id}-to`} className="field-label">
+          {t('audit.filter.to')}
+        </label>
         <input
           id={`${id}-to`}
           type="date"
@@ -190,17 +201,17 @@ function FilterForm({ applied, users, onApply, onClear }: FilterFormProps) {
           }
         />
         {rangeError && (
-          <span id={`${id}-to-error`} className="text-sm text-red-700">
+          <span id={`${id}-to-error`} className="field-error">
             {t('errors.AUDIT_RANGE_INVALID')}
           </span>
         )}
       </div>
-      <button type="submit" className={buttonClass}>
+      <button type="submit" className="btn btn-primary mt-6.5">
         {t('audit.filter.apply')}
       </button>
       <button
         type="button"
-        className="rounded border border-slate-300 px-3 py-1"
+        className="btn btn-ghost mt-6.5"
         onClick={() => {
           setDraft(EMPTY_FILTER);
           setRangeError(false);
@@ -225,27 +236,27 @@ function AuditTable({
   lang: Language;
 }) {
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-left text-sm">
+    <div className="table-wrap">
+      <table className="data-table data-table-top">
         <thead>
-          <tr className="border-b">
-            <th className="p-2">{t('audit.table.time')}</th>
-            <th className="p-2">{t('audit.table.actor')}</th>
-            <th className="p-2">{t('audit.table.action')}</th>
-            <th className="p-2">{t('audit.table.target')}</th>
-            <th className="p-2">{t('audit.table.details')}</th>
+          <tr>
+            <th>{t('audit.table.time')}</th>
+            <th>{t('audit.table.actor')}</th>
+            <th>{t('audit.table.action')}</th>
+            <th>{t('audit.table.target')}</th>
+            <th>{t('audit.table.details')}</th>
           </tr>
         </thead>
         <tbody>
           {page.items.map((entry) => (
-            <tr key={entry.id} className="border-b align-top">
-              <td className="p-2 whitespace-nowrap">
-                {formatTimestamp(entry.at, lang)}
+            <tr key={entry.id}>
+              <td className="cell-mono">{formatTimestamp(entry.at, lang)}</td>
+              <td>{actorLabel(entry, t)}</td>
+              <td className="font-medium">
+                {t(`audit.action.${entry.action}`)}
               </td>
-              <td className="p-2">{actorLabel(entry, t)}</td>
-              <td className="p-2">{t(`audit.action.${entry.action}`)}</td>
-              <td className="p-2">{targetLabel(entry, users, t)}</td>
-              <td className="p-2">
+              <td>{targetLabel(entry, users, t)}</td>
+              <td className="text-brand-ink/80">
                 {auditDetailLines(entry, t, lang).map((line, i) => (
                   <div key={i}>{line}</div>
                 ))}
@@ -307,8 +318,8 @@ export function AuditPage() {
   }, [beyondLast, pages, setParams]);
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-2xl font-semibold">{t('audit.title')}</h1>
+    <div className="page">
+      <h1 className="page-title">{t('audit.title')}</h1>
       <FilterForm
         key={params.toString()}
         applied={filter}
@@ -316,32 +327,38 @@ export function AuditPage() {
         onApply={go}
         onClear={() => go(EMPTY_FILTER)}
       />
-      {audit.isPending && <p role="status">{t('common.loading')}</p>}
+      {audit.isPending && (
+        <p role="status" className="text-sm text-brand-ink/70">
+          {t('common.loading')}
+        </p>
+      )}
       {audit.isError && (
-        <p role="alert" className="rounded bg-red-100 p-3 text-red-700">
+        <p role="alert" className="alert-error">
           {t('common.loadListError', { message: errorMessage(audit.error) })}
         </p>
       )}
-      {data && data.items.length === 0 && <p>{t('audit.empty')}</p>}
+      {data && data.items.length === 0 && (
+        <p className="empty-state">{t('audit.empty')}</p>
+      )}
       {data && data.items.length > 0 && (
         <AuditTable page={data} users={usersById} t={t} lang={lang} />
       )}
       {data && (
-        <div className="flex items-center gap-3">
+        <div className="flex items-center justify-end gap-3">
           <button
             type="button"
-            className={buttonClass}
+            className={pageButtonClass}
             disabled={filter.page <= 1}
             onClick={() => go({ ...filter, page: filter.page - 1 })}
           >
             {t('audit.pagination.prev')}
           </button>
-          <span>
+          <span className="font-mono text-sm text-brand-ink/70 tabular-nums">
             {t('audit.pagination.pageOf', { page: filter.page, pages })}
           </span>
           <button
             type="button"
-            className={buttonClass}
+            className={pageButtonClass}
             disabled={filter.page >= pages}
             onClick={() => go({ ...filter, page: filter.page + 1 })}
           >

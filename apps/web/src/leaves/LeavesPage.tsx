@@ -16,13 +16,11 @@ import {
   useLeavesFilter,
 } from './filter-store';
 import { LeaveDecisionButtons } from './LeaveDecisionButtons';
+import { LeaveStateChip } from './LeaveStateChip';
 import { formatDaysCell, formatUserRefLabel } from './leave-format';
 import { LeavesFilters } from './LeavesFilters';
 import { loadLeavesCalendar } from './load-calendar';
 import { type LeavesView, setLeavesView, useLeavesView } from './view-store';
-
-const toggleClass = (active: boolean) =>
-  `px-3 py-1 ${active ? 'bg-slate-800 text-white' : 'bg-white text-slate-800 hover:bg-slate-100'}`;
 
 function ViewToggle() {
   const { t } = useTranslation();
@@ -31,7 +29,7 @@ function ViewToggle() {
     <button
       type="button"
       aria-pressed={view === value}
-      className={toggleClass(view === value)}
+      className="segmented-item"
       onClick={() => setLeavesView(value)}
     >
       {label}
@@ -41,7 +39,7 @@ function ViewToggle() {
     <div
       role="group"
       aria-label={t('leaves.view.label')}
-      className="ml-auto flex overflow-hidden rounded border border-slate-800"
+      className="segmented ml-auto"
     >
       {button('list', t('leaves.view.list'))}
       {button('calendar', t('leaves.view.calendar'))}
@@ -52,33 +50,35 @@ function ViewToggle() {
 function LeavesTable({ leaves, lang }: { leaves: LeaveDto[]; lang: Language }) {
   const { t } = useTranslation();
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-left text-sm">
+    <div className="table-wrap">
+      <table className="data-table">
         <thead>
-          <tr className="border-b">
-            <th className="p-2">{t('leaves.table.requester')}</th>
-            <th className="p-2">{t('leaves.table.days')}</th>
-            <th className="p-2">{t('leaves.table.type')}</th>
-            <th className="p-2">{t('leaves.table.state')}</th>
-            <th className="p-2">{t('leaves.table.approver')}</th>
+          <tr>
+            <th>{t('leaves.table.requester')}</th>
+            <th>{t('leaves.table.days')}</th>
+            <th>{t('leaves.table.type')}</th>
+            <th>{t('leaves.table.state')}</th>
+            <th>{t('leaves.table.approver')}</th>
             {/* Actions (no header): LV-03 Delete, APR-02 Approve / Reject. */}
-            <th className="p-2" />
+            <th />
           </tr>
         </thead>
         <tbody>
           {leaves.map((leave) => (
-            <tr key={leave.id} className="border-b align-top">
-              <td className="p-2">
+            <tr key={leave.id}>
+              <td className="font-medium">
                 {formatUserRefLabel(leave.requester, lang)}
               </td>
-              <td className="p-2">{formatDaysCell(leave, lang)}</td>
-              <td className="p-2">{t(`leaveType.${leave.type}`)}</td>
-              <td className="p-2">{t(`leaveState.${leave.state}`)}</td>
-              <td className="p-2">
+              <td className="cell-mono">{formatDaysCell(leave, lang)}</td>
+              <td>{t(`leaveType.${leave.type}`)}</td>
+              <td>
+                <LeaveStateChip state={leave.state} />
+              </td>
+              <td>
                 {leave.approver ? formatUserRefLabel(leave.approver, lang) : ''}
               </td>
-              <td className="p-2">
-                <div className="flex flex-wrap gap-2">
+              <td className="whitespace-nowrap">
+                <div className="flex flex-nowrap justify-end gap-2">
                   <LeaveDecisionButtons leave={leave} />
                   <DeleteLeaveAction leave={leave} />
                 </div>
@@ -123,13 +123,10 @@ export function LeavesPage() {
     }));
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-2xl font-semibold">{t('leaves.list.title')}</h1>
-      <div className="flex flex-wrap items-center gap-3">
-        <Link
-          to="/leaves/new"
-          className="rounded bg-slate-800 px-3 py-1 text-white hover:bg-slate-700"
-        >
+    <div className="page">
+      <h1 className="page-title">{t('leaves.list.title')}</h1>
+      <div className="toolbar">
+        <Link to="/leaves/new" className="btn btn-primary">
           {t('leaves.list.add')}
         </Link>
         <LeavesFilters leaves={data} disabled={leaves.isPending} />
@@ -171,13 +168,13 @@ export function LeavesPage() {
         data &&
         filtered &&
         (data.length === 0 ? (
-          <p>{t('leaves.list.empty')}</p>
+          <p className="empty-state">{t('leaves.list.empty')}</p>
         ) : filtered.length === 0 ? (
-          <p>
+          <p className="empty-state">
             {t('leaves.filter.noMatch')}{' '}
             <button
               type="button"
-              className="text-blue-700 underline hover:text-blue-900"
+              className="link underline"
               onClick={clearLeavesFilter}
             >
               {t('leaves.filter.clear')}

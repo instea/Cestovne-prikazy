@@ -4,6 +4,7 @@ import { currentLanguage } from '../i18n';
 import { pendingLeavesQuery } from '../layout/pending-leaves';
 import { LeaveDecisionButtons } from '../leaves/LeaveDecisionButtons';
 import { formatDaysCell, formatUserRefLabel } from '../leaves/leave-format';
+import { LeaveStateChip } from '../leaves/LeaveStateChip';
 import { LoadError } from '../ui/LoadError';
 import { Spinner } from '../ui/Spinner';
 
@@ -26,8 +27,8 @@ export function ApprovalPage() {
   const data = pending.data;
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-2xl font-semibold">{t('approval.title')}</h1>
+    <div className="page">
+      <h1 className="page-title">{t('approval.title')}</h1>
       {pending.isPending && <Spinner label={t('leaves.list.loading')} />}
       {/* A failed background refetch keeps the last data below the alert. */}
       {pending.isError && (
@@ -39,30 +40,32 @@ export function ApprovalPage() {
       )}
       {data &&
         (data.length === 0 ? (
-          <p>{t('approval.empty')}</p>
+          <p className="empty-state">{t('approval.empty')}</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+          <div className="table-wrap">
+            <table className="data-table">
               <thead>
-                <tr className="border-b">
-                  <th className="p-2">{t('leaves.table.requester')}</th>
-                  <th className="p-2">{t('leaves.table.days')}</th>
-                  <th className="p-2">{t('leaves.table.type')}</th>
-                  <th className="p-2">{t('leaves.table.state')}</th>
-                  <th className="p-2" />
+                <tr>
+                  <th>{t('leaves.table.requester')}</th>
+                  <th>{t('leaves.table.days')}</th>
+                  <th>{t('leaves.table.type')}</th>
+                  <th>{t('leaves.table.state')}</th>
+                  <th />
                 </tr>
               </thead>
               <tbody>
                 {data.map((leave) => (
-                  <tr key={leave.id} className="border-b align-top">
-                    <td className="p-2">
+                  <tr key={leave.id}>
+                    <td className="font-medium">
                       {formatUserRefLabel(leave.requester, lang)}
                     </td>
-                    <td className="p-2">{formatDaysCell(leave, lang)}</td>
-                    <td className="p-2">{t(`leaveType.${leave.type}`)}</td>
-                    <td className="p-2">{t(`leaveState.${leave.state}`)}</td>
-                    <td className="p-2">
-                      <div className="flex flex-wrap gap-2">
+                    <td className="cell-mono">{formatDaysCell(leave, lang)}</td>
+                    <td>{t(`leaveType.${leave.type}`)}</td>
+                    <td>
+                      <LeaveStateChip state={leave.state} />
+                    </td>
+                    <td className="whitespace-nowrap">
+                      <div className="flex flex-nowrap justify-end gap-2">
                         <LeaveDecisionButtons leave={leave} />
                       </div>
                     </td>

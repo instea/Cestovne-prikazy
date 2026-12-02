@@ -8,10 +8,12 @@ export function LanguageSelect({ className = '' }: { className?: string }) {
   const id = useId();
   return (
     <div className={`flex items-center gap-2 ${className}`}>
-      <label htmlFor={id}>{t('nav.language')}</label>
+      <label htmlFor={id} className="text-sm text-brand-ink/70">
+        {t('nav.language')}
+      </label>
       <select
         id={id}
-        className="rounded border border-slate-300 bg-white px-2 py-1 text-slate-800"
+        className="input h-8 pl-3"
         value={i18n.language}
         onChange={(e) => {
           if (isLanguage(e.target.value)) void setLanguage(e.target.value);

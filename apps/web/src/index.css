@@ -1,1 +1,385 @@
 @import 'tailwindcss';
+/* Geist + Geist Mono, self-hosted from npm (manual §2.1, §9 "Don't hot-link"). */
+@import '@fontsource-variable/geist';
+@import '@fontsource-variable/geist-mono';
+
+/* ---------------------------------------------------------------------------
+ * Instea design tokens (docs/design/instea-design-manual.md §8).
+ * ------------------------------------------------------------------------ */
+@theme {
+  /* ---- Fonts ---- */
+  --font-sans:
+    'Geist Variable', 'Geist', ui-sans-serif, system-ui, -apple-system,
+    'Segoe UI', Roboto, Arial, sans-serif;
+  --font-mono:
+    'Geist Mono Variable', 'Geist Mono', ui-monospace, SFMono-Regular,
+    'Roboto Mono', Menlo, Monaco, monospace;
+
+  /* ---- Brand ---- */
+  --color-brand: #ff4f00;
+  --color-brand-ink: #0f172a;
+  --color-brand-ink-muted: #0f172ab3;
+
+  /* Derived tints (manual §8: inferred, not on the site). */
+  --color-brand-50: color-mix(in oklab, #ff4f00 6%, white);
+  --color-brand-100: color-mix(in oklab, #ff4f00 12%, white);
+  --color-brand-200: color-mix(in oklab, #ff4f00 25%, white);
+  --color-brand-500: #ff4f00;
+  --color-brand-600: color-mix(in oklab, #ff4f00 88%, black);
+  --color-brand-700: color-mix(in oklab, #ff4f00 75%, black);
+  /* Fill of the filled primary button only: white text is 4.96:1 (AA).
+     #FF4F00 + white is 3.30:1, so the brand orange stays for non-text uses. */
+  --color-brand-strong: #cc3d00;
+
+  /* ---- Surfaces ---- */
+  --color-surface-base: #f5f6f8;
+  --color-surface-card: #ffffff;
+  --color-surface-muted: #b9babf;
+
+  /* ---- Semantic ---- */
+  --color-background: #f5f6f8;
+  --color-foreground: #0f172a;
+  --color-border: #e5e5e5;
+  --color-input: #e5e5e5;
+  --color-ring: #a1a1a1;
+  --color-muted: #f5f5f5;
+  --color-muted-foreground: #737373;
+  --color-destructive: #e40014;
+
+  /* Status */
+  --color-success-bg: #f0fdf4;
+  --color-success-fg: #016630;
+  --color-warning-bg: #fffbeb;
+  --color-warning-fg: #7b3306;
+  --color-danger-bg: #fef2f2;
+  --color-danger-fg: #bf000f;
+  --color-danger-border: #ffa3a3;
+
+  /* ---- Radius (shadcn calc on --radius: .625rem) ---- */
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.625rem;
+  --radius-xl: 0.875rem;
+  --radius-2xl: 1.125rem;
+  --radius-3xl: 1.375rem;
+  --radius-card: 1.125rem;
+  --radius-input: 0.875rem;
+  --radius-chat: 1.25rem;
+
+  /* ---- Shadows ---- */
+  --shadow-card: 0 9px 22px rgb(15 23 42 / 0.06);
+  --shadow-card-hover: 0 9px 22px rgb(15 23 42 / 0.09);
+  --shadow-elevated: 0 24px 60px rgb(0 0 0 / 0.22);
+  --shadow-brand:
+    0 10px 15px -3px rgb(255 79 0 / 0.25), 0 4px 6px -4px rgb(255 79 0 / 0.25);
+
+  /* ---- Type tweaks ---- */
+  --tracking-tighter: -0.05em;
+  --tracking-display: -0.04em;
+
+  /* ---- Motion ---- */
+  --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
+  --default-transition-duration: 150ms;
+
+  /* ---- Layout ---- */
+  --container-page: 1280px;
+}
+
+@layer base {
+  body {
+    @apply bg-surface-base font-sans text-brand-ink antialiased;
+  }
+  ::selection {
+    background: #171717;
+    color: #fafafa;
+  }
+  /* Visible orange focus everywhere (manual §1.5, §9), buttons included.
+     Only inputs replace the outline, with an orange border + halo. */
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-brand;
+  }
+  input[type='checkbox'] {
+    @apply size-4 cursor-pointer accent-brand;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Reusable component classes (manual §3–§5, §9 app density).
+ * ------------------------------------------------------------------------ */
+@layer components {
+  /* ---- Page ---- */
+  .page {
+    @apply space-y-6;
+  }
+  .page-title {
+    @apply text-2xl font-semibold tracking-tight text-brand-ink sm:text-3xl;
+  }
+  .section-title {
+    @apply font-mono text-base font-semibold tracking-tight text-brand-ink;
+  }
+  .eyebrow {
+    @apply font-mono text-xs font-semibold tracking-wider text-brand-ink/60 uppercase;
+  }
+  /* ---- Marketing type (§2.2), used by the landing/login page ---- */
+  /* Eyebrow pill: mono xs 600, 1px ink/25 border (.section-label-light). */
+  .section-label {
+    @apply inline-flex items-center rounded-full border border-brand-ink/25 px-4 py-1.5 font-mono text-xs font-semibold tracking-wider text-brand-ink;
+  }
+  .section-label-dark {
+    @apply border-white/30 text-white;
+  }
+  /* Section title: Geist 600, 48→60→72px, tracking-tighter, ss08. Orange on
+     light is large text only (3.05:1 on surface-base, ≥3:1 for AA large). */
+  .display-title {
+    @apply text-5xl leading-none font-semibold tracking-tighter text-balance text-brand sm:text-6xl lg:text-7xl;
+    font-feature-settings: 'ss08';
+  }
+  .display-title-sm {
+    @apply text-4xl leading-none font-semibold tracking-tighter text-balance sm:text-5xl lg:text-6xl;
+    font-feature-settings: 'ss08';
+  }
+  .lead {
+    @apply text-base leading-relaxed text-brand-ink/70 sm:text-lg;
+  }
+  .muted {
+    @apply text-brand-ink/70;
+  }
+  .toolbar {
+    @apply flex flex-wrap items-center gap-3;
+  }
+
+  /* ---- Cards (§4) ---- */
+  .card {
+    @apply rounded-2xl bg-surface-card shadow-card;
+  }
+  .card-body {
+    @apply p-6;
+  }
+  .empty-state {
+    @apply rounded-2xl border border-dashed border-brand-ink/35 px-6 py-10 text-center text-sm text-brand-ink/70;
+  }
+
+  /* ---- Buttons (§3, §9: pills, h-9/h-10) ----
+     Focus: the global solid outline, not the site's ring-brand/45 (§1.5),
+     which is only ~1.8:1 against white (WCAG 1.4.11 needs 3:1). */
+  .btn {
+    @apply inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold whitespace-nowrap transition-[color,background-color,border-color,box-shadow] select-none disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none;
+  }
+  .btn-sm {
+    @apply h-8 px-3.5;
+  }
+  .btn-primary {
+    @apply bg-brand-strong text-white hover:shadow-brand disabled:shadow-none;
+  }
+  .btn-secondary {
+    @apply border border-brand-ink/20 bg-surface-card text-brand-ink hover:border-brand hover:text-brand-700 disabled:hover:border-brand-ink/20 disabled:hover:text-brand-ink;
+  }
+  .btn-ghost {
+    @apply text-brand-ink hover:bg-brand-ink/5;
+  }
+  .btn-danger {
+    @apply bg-destructive text-white hover:bg-danger-fg focus-visible:outline-destructive;
+  }
+  .btn-danger-outline {
+    @apply border border-danger-border bg-surface-card text-danger-fg hover:bg-danger-bg focus-visible:outline-destructive;
+  }
+  .btn-success {
+    @apply bg-success-fg text-white hover:bg-success-fg/90;
+  }
+  /* Inline text actions (table rows, "Clear filter" in a sentence).
+     Neutral actions are ink so destructive ones (.link-danger) stand out and
+     orange stays reserved for the one primary action (§9). */
+  .link {
+    @apply cursor-pointer rounded-sm font-medium text-brand-ink underline decoration-brand-ink/30 underline-offset-4 hover:text-brand-700 hover:decoration-current disabled:cursor-wait disabled:text-brand-ink/45 disabled:no-underline;
+  }
+  .link-danger {
+    @apply cursor-pointer rounded-sm font-medium text-danger-fg underline decoration-danger-fg/30 underline-offset-4 hover:decoration-current;
+  }
+
+  /* ---- Spinner (orange arc on an ink track) ---- */
+  .spinner {
+    @apply inline-block animate-spin rounded-full border-brand-ink/15 border-t-brand motion-reduce:animate-[spin_1.5s_linear_infinite];
+  }
+  .spinner-on-fill {
+    @apply inline-block size-4 animate-spin rounded-full border-2 border-white/40 border-t-white;
+  }
+
+  /* ---- Forms (§5.1, §9: rounded-xl, h-10 px-3 text-sm) ---- */
+  .field {
+    @apply flex flex-col gap-1.5;
+  }
+  .field-label {
+    @apply text-sm font-medium text-brand-ink;
+  }
+  .field-error {
+    @apply text-sm text-danger-fg;
+  }
+  .input {
+    @apply h-10 min-w-0 rounded-xl border border-brand-ink/15 bg-surface-card px-3 text-sm text-brand-ink transition-[color,box-shadow,border-color] outline-none placeholder:text-brand-ink/45 focus-visible:border-brand focus-visible:ring-[3px] focus-visible:ring-brand/20 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:focus-visible:ring-destructive/20;
+  }
+  /* Single selects: drop the native arrow (browsers place it flush with the
+     edge, ignoring padding) and draw an ink/60 chevron 0.875rem from the
+     right. pr-10 (2.5rem) keeps the text clear of it. List boxes
+     (select[multiple]) have no arrow and keep their native look. */
+  .input:is(select:not([multiple])) {
+    @apply cursor-pointer appearance-none bg-no-repeat pr-10;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%230f172a' stroke-opacity='0.6' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+    background-position: right 0.875rem center;
+    background-size: 1rem 1rem;
+  }
+  .input:is(select:not([multiple])):disabled {
+    @apply cursor-not-allowed;
+  }
+  /* Fixed height showing exactly 4 whole options (4 × 24px + py-1.5 +
+     border = 110px); the rest scroll. */
+  .input:is(select[multiple]) {
+    @apply h-[6.875rem] py-1.5;
+  }
+  .input:is(select[multiple]) option {
+    @apply rounded-md px-2 py-0.5 leading-5;
+  }
+  .input-readonly {
+    @apply border-brand-ink/10 bg-brand-ink/[0.03] text-brand-ink/70;
+  }
+  .form-panel {
+    @apply flex max-w-xl flex-col gap-5 rounded-3xl bg-surface-card p-6 shadow-card sm:p-8;
+  }
+  .check-row {
+    @apply flex cursor-pointer items-center gap-2.5 text-sm text-brand-ink;
+  }
+
+  /* ---- Alerts ---- */
+  .alert-error {
+    @apply rounded-xl border border-danger-border bg-danger-bg px-4 py-3 text-sm text-danger-fg;
+  }
+
+  /* ---- Status chips (§9) ---- */
+  .chip {
+    @apply inline-flex items-center rounded-full px-2.5 py-0.5 font-mono text-xs font-semibold tracking-wider whitespace-nowrap uppercase;
+  }
+  .chip-pending {
+    @apply bg-brand/10 text-brand-700;
+  }
+  .chip-success {
+    @apply bg-success-bg text-success-fg;
+  }
+  .chip-danger {
+    @apply bg-danger-bg text-danger-fg;
+  }
+  .chip-neutral {
+    @apply bg-brand-ink/5 text-brand-ink/70;
+  }
+
+  /* ---- Tables (§9 table recipe) ---- */
+  .table-wrap {
+    @apply overflow-x-auto rounded-2xl bg-surface-card shadow-card;
+  }
+  .data-table {
+    @apply w-full text-left text-sm;
+  }
+  .data-table th {
+    @apply border-b border-brand-ink/10 bg-brand-ink/[0.03] px-4 py-3 font-mono text-xs font-semibold tracking-wider whitespace-nowrap text-brand-ink/65 uppercase;
+  }
+  .data-table td {
+    @apply border-b border-brand-ink/5 px-4 py-3 align-middle tabular-nums;
+  }
+  /* Tables with multi-line cells (audit details): top-align instead. */
+  .data-table-top td {
+    @apply align-top;
+  }
+  .data-table tbody tr:last-child td {
+    @apply border-b-0;
+  }
+  .data-table tbody tr {
+    @apply transition-colors even:bg-brand-ink/[0.02] hover:bg-brand-ink/5;
+  }
+  /* Inactive rows (deactivated users). Ink/65 keeps the slate hue (§9) and
+     stays above 4.5:1 on white, striped and hovered rows. */
+  .row-muted {
+    @apply text-brand-ink/65;
+  }
+  /* Dates, amounts, IDs (§9: mono + tabular-nums). */
+  .cell-mono {
+    @apply font-mono text-[0.8125rem] whitespace-nowrap;
+  }
+
+  /* ---- Header / nav (§5.2, §9 top bar) ---- */
+  .nav-link {
+    @apply relative inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-mono text-sm tracking-wide text-brand-ink/80 transition-colors duration-200 hover:bg-brand-ink/5 hover:text-brand-ink;
+  }
+  /* Active: ink + semibold + the 4px orange dot under the label. */
+  .nav-link.active {
+    @apply font-semibold text-brand-ink after:absolute after:bottom-0 after:left-1/2 after:size-1 after:-translate-x-1/2 after:rounded-full after:bg-brand;
+  }
+  .count-badge {
+    @apply inline-flex min-w-5 items-center justify-center rounded-full bg-brand-700 px-1.5 font-mono text-xs leading-5 font-semibold text-white tabular-nums;
+  }
+
+  /* ---- Segmented toggle (List | Calendar); selected = brand/10 (§9) ---- */
+  .segmented {
+    @apply inline-flex rounded-full border border-brand-ink/15 bg-surface-card p-1;
+  }
+  .segmented-item {
+    @apply h-8 cursor-pointer rounded-full px-3.5 text-sm font-medium text-brand-ink/70 transition-colors hover:bg-brand-ink/5 hover:text-brand-ink focus-visible:outline-offset-0;
+  }
+  .segmented-item[aria-pressed='true'] {
+    @apply bg-brand/10 font-semibold text-brand-700 hover:bg-brand/10 hover:text-brand-700;
+  }
+  /* A filter with a selection: selected state (§9). */
+  .filter-active {
+    @apply border-brand bg-brand/5 text-brand-700;
+  }
+
+  /* ---- Menus / popovers ---- */
+  .menu {
+    @apply rounded-2xl border border-brand-ink/10 bg-surface-card p-1.5 text-brand-ink shadow-lg;
+  }
+  .menu-item {
+    @apply block w-full cursor-pointer rounded-lg px-3 py-2 text-left text-sm hover:bg-brand-ink/5 focus-visible:-outline-offset-2;
+  }
+  .menu-item-active {
+    @apply bg-brand/10 font-semibold text-brand-700 hover:bg-brand/10;
+  }
+
+  /* ---- Dialog ---- */
+  .dialog {
+    @apply relative w-full max-w-md space-y-4 rounded-3xl bg-surface-card p-6 text-left shadow-elevated focus:outline-none;
+  }
+  .dialog-title {
+    @apply text-lg font-semibold tracking-tight;
+  }
+
+  /* ---- FullCalendar 7 (classic theme) via its palette variables ---- */
+  .leaves-calendar {
+    --fc-classic-button: #ffffff;
+    --fc-classic-button-border: #0f172a33;
+    /* Hover/active fill; the label keeps --fc-classic-button-foreground. */
+    --fc-classic-button-strong: #0f172a0d;
+    --fc-classic-button-strong-border: #ff4f00;
+    --fc-classic-button-outline: #ff4f0073;
+    --fc-classic-button-foreground: #0f172a;
+    --fc-classic-primary: #0f172a;
+    --fc-classic-primary-foreground: #ffffff;
+    --fc-classic-highlight: #ff4f000d;
+    /* Today: light orange wash (manual §9 calendars). */
+    --fc-classic-today: #ff4f0014;
+    --fc-classic-now: #ff4f00;
+    --fc-classic-background: #ffffff;
+    --fc-classic-faint: #0f172a08;
+    --fc-classic-muted: #0f172a0d;
+    --fc-classic-strong: #0f172a1a;
+    --fc-classic-foreground: #0f172a;
+    --fc-classic-faint-foreground: #0f172a66;
+    --fc-classic-muted-foreground: #0f172a99;
+    --fc-classic-border: #0f172a1a;
+    --fc-classic-strong-border: #0f172a40;
+    @apply rounded-2xl bg-surface-card p-4 shadow-card sm:p-6;
+  }
+}
+
+/* Unlayered on purpose: FullCalendar's own (unlayered) bold title class would
+   beat any rule inside @layer components, whatever its specificity. */
+.leaves-calendar h2 {
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--tracking-tight);
+}

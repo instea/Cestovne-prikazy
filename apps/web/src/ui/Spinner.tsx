@@ -7,7 +7,7 @@ export function FullPageSpinner() {
       role="status"
       className="flex min-h-screen items-center justify-center"
     >
-      <span className="h-10 w-10 animate-spin rounded-full border-4 border-slate-300 border-t-slate-700" />
+      <span className="spinner size-10 border-4" />
       <span className="sr-only">{t('common.loading')}</span>
     </div>
   );
@@ -23,14 +23,17 @@ export function Spinner({ label }: { label?: string } = {}) {
   if (label === undefined) {
     return (
       <div role="status" className="flex justify-center py-8">
-        <span className="h-8 w-8 animate-spin rounded-full border-4 border-slate-300 border-t-slate-700" />
+        <span className="spinner size-8 border-4" />
         <span className="sr-only">{t('common.loading')}</span>
       </div>
     );
   }
   return (
-    <div role="status" className="flex items-center gap-3 py-4">
-      <span className="h-6 w-6 animate-spin rounded-full border-4 border-slate-300 border-t-slate-700" />
+    <div
+      role="status"
+      className="flex items-center gap-3 py-4 text-sm text-brand-ink/70"
+    >
+      <span className="spinner size-6 border-[3px]" />
       <span>{label}</span>
     </div>
   );

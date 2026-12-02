@@ -60,8 +60,10 @@ function ProfileForm({ user }: { user: UserDto }) {
     const inputId = `${id}-${field}`;
     const message = messages[field];
     return (
-      <div className="flex flex-col gap-1">
-        <label htmlFor={inputId}>{t(`profile.${field}`)}</label>
+      <div className="field">
+        <label htmlFor={inputId} className="field-label">
+          {t(`profile.${field}`)}
+        </label>
         <input
           id={inputId}
           className={inputClass}
@@ -71,7 +73,7 @@ function ProfileForm({ user }: { user: UserDto }) {
           onChange={(e) => setValues({ ...values, [field]: e.target.value })}
         />
         {message && (
-          <span id={`${inputId}-error`} className="text-sm text-red-700">
+          <span id={`${inputId}-error`} className="field-error">
             {message}
           </span>
         )}
@@ -81,7 +83,7 @@ function ProfileForm({ user }: { user: UserDto }) {
 
   return (
     <form
-      className="flex max-w-md flex-col gap-4"
+      className="form-panel"
       noValidate
       onSubmit={(e) => {
         e.preventDefault();
@@ -89,8 +91,10 @@ function ProfileForm({ user }: { user: UserDto }) {
         save.mutate(changes);
       }}
     >
-      <div className="flex flex-col gap-1">
-        <label htmlFor={`${id}-email`}>{t('profile.email')}</label>
+      <div className="field">
+        <label htmlFor={`${id}-email`} className="field-label">
+          {t('profile.email')}
+        </label>
         <input
           id={`${id}-email`}
           className={readOnlyClass}
@@ -100,8 +104,10 @@ function ProfileForm({ user }: { user: UserDto }) {
       </div>
       {nameInput('firstName')}
       {nameInput('surname')}
-      <div className="flex flex-col gap-1">
-        <label htmlFor={`${id}-admin`}>{t('profile.isAdmin')}</label>
+      <div className="field">
+        <label htmlFor={`${id}-admin`} className="field-label">
+          {t('profile.isAdmin')}
+        </label>
         <input
           id={`${id}-admin`}
           className={readOnlyClass}
@@ -110,21 +116,21 @@ function ProfileForm({ user }: { user: UserDto }) {
         />
       </div>
       {save.isError && (
-        <p role="alert" className="rounded bg-red-100 p-3 text-red-700">
+        <p role="alert" className="alert-error">
           {errorMessage(save.error)}
         </p>
       )}
-      <div className="flex gap-3">
+      <div className="flex flex-wrap gap-3 pt-1">
         <button
           type="submit"
-          className="rounded bg-slate-800 px-3 py-1 text-white disabled:cursor-not-allowed disabled:opacity-50"
+          className="btn btn-primary"
           disabled={invalid || unchanged || save.isPending}
         >
           {t('common.save')}
         </button>
         <button
           type="button"
-          className="rounded border border-slate-300 px-3 py-1"
+          className="btn btn-secondary"
           disabled={save.isPending}
           onClick={() => {
             setValues({ firstName: user.firstName, surname: user.surname });
@@ -147,18 +153,18 @@ export function ProfilePage() {
   });
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-2xl font-semibold">{t('profile.title')}</h1>
+    <div className="page">
+      <h1 className="page-title">{t('profile.title')}</h1>
       {me.isPending && <Spinner />}
       {me.isError && (
         <div
           role="alert"
-          className="flex items-center gap-3 rounded bg-red-100 p-3 text-red-700"
+          className="alert-error flex flex-wrap items-center gap-3"
         >
           <span>{errorMessage(me.error)}</span>
           <button
             type="button"
-            className="rounded bg-slate-800 px-3 py-1 text-white disabled:opacity-50"
+            className="btn btn-danger-outline btn-sm"
             disabled={me.isFetching}
             onClick={() => void me.refetch()}
           >

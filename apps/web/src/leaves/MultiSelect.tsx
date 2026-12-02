@@ -72,7 +72,7 @@ export function MultiSelect<T extends string | number>({
     <div ref={root} className="relative">
       <button
         type="button"
-        className="rounded border border-slate-300 bg-white px-3 py-1 text-slate-800 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+        className={`btn btn-secondary font-medium ${selected.length > 0 ? 'filter-active' : ''}`}
         aria-expanded={open}
         aria-controls={`${id}-panel`}
         disabled={disabled}
@@ -87,12 +87,12 @@ export function MultiSelect<T extends string | number>({
           id={`${id}-panel`}
           role="group"
           aria-label={label}
-          className="absolute z-20 mt-1 max-h-80 min-w-48 overflow-y-auto rounded border border-slate-300 bg-white p-2 shadow-lg"
+          className="menu absolute z-20 mt-2 max-h-80 min-w-56 overflow-y-auto"
         >
-          <div className="mb-2 flex gap-2 border-b pb-2 text-sm">
+          <div className="mb-1.5 flex gap-1 border-b border-brand-ink/10 pb-1.5">
             <button
               type="button"
-              className="rounded px-2 py-0.5 hover:bg-slate-100"
+              className="btn btn-ghost btn-sm"
               onClick={() =>
                 onChange([
                   ...selected,
@@ -106,16 +106,16 @@ export function MultiSelect<T extends string | number>({
             </button>
             <button
               type="button"
-              className="rounded px-2 py-0.5 hover:bg-slate-100"
+              className="btn btn-ghost btn-sm"
               onClick={() => onChange([])}
             >
               {t('leaves.filter.uncheckAll')}
             </button>
           </div>
-          <ul className="flex flex-col gap-1">
+          <ul className="flex flex-col">
             {listed.map((option) => (
               <li key={String(option.id)}>
-                <label className="flex cursor-pointer items-center gap-2 px-1 whitespace-nowrap">
+                <label className="check-row rounded-lg px-2 py-1.5 whitespace-nowrap hover:bg-brand-ink/5">
                   <input
                     type="checkbox"
                     checked={isSelected.has(option.id)}

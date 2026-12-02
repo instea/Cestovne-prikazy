@@ -15,13 +15,13 @@ export function Toaster() {
         <div
           key={toast.id}
           role={toast.kind === 'success' ? 'status' : 'alert'}
-          className={`flex items-start gap-3 rounded px-4 py-3 text-sm text-white shadow-lg ${toast.kind === 'success' ? 'bg-green-700' : 'bg-red-600'}`}
+          className={`flex max-w-sm items-start gap-3 rounded-xl px-4 py-3 text-sm text-white shadow-elevated ${toast.kind === 'success' ? 'bg-brand-ink' : 'bg-destructive'}`}
         >
           <span>{toast.message()}</span>
           <button
             type="button"
             aria-label={t('common.dismiss')}
-            className="ml-auto font-bold"
+            className="-my-0.5 ml-auto rounded-full px-1.5 leading-6 font-semibold text-white/80 hover:bg-white/15 hover:text-white focus-visible:outline-white"
             onClick={() => dismissToast(toast.id)}
           >
             ×

@@ -9,6 +9,7 @@ import { sessionStore } from '../auth/session';
 import { errorMessage } from '../i18n/format';
 import { saveBlob } from '../ui/download';
 import { Spinner } from '../ui/Spinner';
+import { StatusChip } from '../ui/StatusChip';
 import { showSuccessToast } from '../ui/toast-store';
 import { AnonymizeDialog } from './AnonymizeDialog';
 import { DeactivateDialog } from './DeactivateDialog';
@@ -23,11 +24,7 @@ function StatusBadge({ user }: { user: UserDto }) {
       ? t('users.status.active')
       : t('users.status.deactivated');
   return (
-    <span
-      className={`rounded-full px-2 py-0.5 text-xs font-medium ${user.active ? 'bg-green-100 text-green-800' : 'bg-slate-200 text-slate-600'}`}
-    >
-      {label}
-    </span>
+    <StatusChip tone={user.active ? 'success' : 'neutral'}>{label}</StatusChip>
   );
 }
 
@@ -48,15 +45,15 @@ function UsersTable({
 }: { users: UserDto[] } & RowActions) {
   const { t } = useTranslation();
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-left text-sm">
+    <div className="table-wrap">
+      <table className="data-table">
         <thead>
-          <tr className="border-b">
-            <th className="p-2">{t('users.list.email')}</th>
-            <th className="p-2">{t('users.list.name')}</th>
-            <th className="p-2">{t('users.list.admin')}</th>
-            <th className="p-2">{t('users.list.status')}</th>
-            <th className="p-2">{t('users.list.actions')}</th>
+          <tr>
+            <th>{t('users.list.email')}</th>
+            <th>{t('users.list.name')}</th>
+            <th>{t('users.list.admin')}</th>
+            <th>{t('users.list.status')}</th>
+            <th>{t('users.list.actions')}</th>
           </tr>
         </thead>
         <tbody>
@@ -64,68 +61,65 @@ function UsersTable({
             const name = listName(user) || user.email;
             const exporting = exportingId === user.id;
             return (
-              <tr
-                key={user.id}
-                className={`border-b ${user.active ? '' : 'text-slate-400'}`}
-              >
-                <td className="p-2">{user.email}</td>
-                <td className="p-2">{listName(user)}</td>
-                <td className="p-2">
-                  {user.isAdmin ? t('common.yes') : t('common.no')}
-                </td>
-                <td className="p-2">
+              <tr key={user.id} className={user.active ? '' : 'row-muted'}>
+                <td className="cell-mono">{user.email}</td>
+                <td>{listName(user)}</td>
+                <td>{user.isAdmin ? t('common.yes') : t('common.no')}</td>
+                <td>
                   <StatusBadge user={user} />
                 </td>
-                <td className="flex flex-wrap gap-3 p-2">
-                  {/* NFR-08: anonymized users cannot be edited. */}
-                  {!user.anonymizedAt && (
-                    <Link
-                      to={`/users/${encodeURIComponent(user.id)}/edit`}
-                      aria-label={t('users.list.editUser', { name })}
-                      className="text-blue-700 hover:underline"
-                    >
-                      {t('users.list.edit')}
-                    </Link>
-                  )}
-                  {/* USR-04: every active user, incl. the current admin; no "Reactivate". */}
-                  {user.active && (
+                <td className="whitespace-nowrap">
+                  <div className="flex flex-nowrap gap-x-4">
+                    {/* NFR-08: anonymized users cannot be edited. */}
+                    {!user.anonymizedAt && (
+                      <Link
+                        to={`/users/${encodeURIComponent(user.id)}/edit`}
+                        aria-label={t('users.list.editUser', { name })}
+                        className="link"
+                      >
+                        {t('users.list.edit')}
+                      </Link>
+                    )}
+                    {/* USR-04: every active user, incl. the current admin; no "Reactivate". */}
+                    {user.active && (
+                      <button
+                        type="button"
+                        aria-label={t('users.list.deactivateUser', { name })}
+                        className="link-danger"
+                        onClick={() => onDeactivate(user)}
+                      >
+                        {t('users.list.deactivate')}
+                      </button>
+                    )}
+                    {/* NFR-07: every user, incl. deactivated / anonymized. */}
                     <button
                       type="button"
-                      aria-label={t('users.list.deactivateUser', { name })}
-                      className="text-red-700 hover:underline"
-                      onClick={() => onDeactivate(user)}
+                      aria-label={
+                        exporting
+                          ? undefined
+                          : t('users.list.exportUser', { name })
+                      }
+                      className="link"
+                      disabled={exporting}
+                      onClick={() => onExport(user)}
                     >
-                      {t('users.list.deactivate')}
+                      {exporting
+                        ? t('users.list.exporting')
+                        : t('users.list.exportData')}
                     </button>
-                  )}
-                  {/* NFR-07: every user, incl. deactivated / anonymized. */}
-                  <button
-                    type="button"
-                    aria-label={
-                      exporting
-                        ? undefined
-                        : t('users.list.exportUser', { name })
-                    }
-                    className="text-blue-700 hover:underline disabled:cursor-wait disabled:text-slate-400 disabled:no-underline"
-                    disabled={exporting}
-                    onClick={() => onExport(user)}
-                  >
-                    {exporting
-                      ? t('users.list.exporting')
-                      : t('users.list.exportData')}
-                  </button>
-                  {/* NFR-08: every non-anonymized user, incl. the current admin. */}
-                  {!user.anonymizedAt && (
-                    <button
-                      type="button"
-                      aria-haspopup="dialog"
-                      aria-label={t('users.list.anonymizeUser', { name })}
-                      className="text-red-700 hover:underline"
-                      onClick={() => onAnonymize(user)}
-                    >
-                      {t('users.anonymize.action')}
-                    </button>
-                  )}
+                    {/* NFR-08: every non-anonymized user, incl. the current admin. */}
+                    {!user.anonymizedAt && (
+                      <button
+                        type="button"
+                        aria-haspopup="dialog"
+                        aria-label={t('users.list.anonymizeUser', { name })}
+                        className="link-danger"
+                        onClick={() => onAnonymize(user)}
+                      >
+                        {t('users.anonymize.action')}
+                      </button>
+                    )}
+                  </div>
                 </td>
               </tr>
             );
@@ -223,20 +217,20 @@ export function UsersPage() {
   };
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-2xl font-semibold">{t('users.list.title')}</h1>
+    <div className="page">
+      <h1 className="page-title">{t('users.list.title')}</h1>
       {users.isPending && <Spinner />}
       {users.isError && (
         <div
           role="alert"
-          className="flex items-center gap-3 rounded bg-red-100 p-3 text-red-700"
+          className="alert-error flex flex-wrap items-center gap-3"
         >
           <span>
             {t('common.loadListError', { message: errorMessage(users.error) })}
           </span>
           <button
             type="button"
-            className="rounded bg-slate-800 px-3 py-1 text-white disabled:opacity-50"
+            className="btn btn-danger-outline btn-sm"
             disabled={users.isFetching}
             onClick={() => void users.refetch()}
           >
@@ -245,11 +239,13 @@ export function UsersPage() {
         </div>
       )}
       {exportData.isError && (
-        <p role="alert" className="rounded bg-red-100 p-3 text-red-700">
+        <p role="alert" className="alert-error">
           {errorMessage(exportData.error)}
         </p>
       )}
-      {users.data && users.data.length === 0 && <p>{t('users.list.empty')}</p>}
+      {users.data && users.data.length === 0 && (
+        <p className="empty-state">{t('users.list.empty')}</p>
+      )}
       {users.data && users.data.length > 0 && (
         <UsersTable
           users={users.data}

@@ -27,8 +27,8 @@ export function SummaryPage() {
   const years = summary.data?.years;
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-2xl font-semibold">{t('summary.title')}</h1>
+    <div className="page">
+      <h1 className="page-title">{t('summary.title')}</h1>
       {summary.isPending && <Spinner label={t('common.loading')} />}
       {summary.isError && (
         <LoadError
@@ -37,35 +37,41 @@ export function SummaryPage() {
           onRetry={() => void summary.refetch()}
         />
       )}
-      {years?.length === 0 && <p>{t('summary.empty')}</p>}
+      {years?.length === 0 && (
+        <p className="empty-state">{t('summary.empty')}</p>
+      )}
       {years?.map(({ year, byType }) => (
         <section
           key={year}
           aria-labelledby={`summary-${year}`}
-          className="space-y-2"
+          className="max-w-xl space-y-3"
         >
-          <h2 id={`summary-${year}`} className="text-xl font-semibold">
+          <h2 id={`summary-${year}`} className="section-title text-xl">
             {year}
           </h2>
           {byType.length === 0 ? (
-            <p>{t('summary.emptyYear')}</p>
+            <p className="empty-state">{t('summary.emptyYear')}</p>
           ) : (
-            <table className="text-left text-sm">
-              <thead>
-                <tr className="border-b">
-                  <th className="p-2">{t('summary.tableType')}</th>
-                  <th className="p-2">{t('summary.tableWorkDays')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {byType.map(({ type, workDays }) => (
-                  <tr key={type} className="border-b">
-                    <td className="p-2">{t(`leaveType.${type}`)}</td>
-                    <td className="p-2">{formatNumber(workDays, lang)}</td>
+            <div className="table-wrap">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>{t('summary.tableType')}</th>
+                    <th className="text-right">{t('summary.tableWorkDays')}</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {byType.map(({ type, workDays }) => (
+                    <tr key={type}>
+                      <td>{t(`leaveType.${type}`)}</td>
+                      <td className="cell-mono text-right">
+                        {formatNumber(workDays, lang)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </section>
       ))}

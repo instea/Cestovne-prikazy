@@ -4,10 +4,9 @@ import { useTranslation } from 'react-i18next';
 /** Shared by the USR-02 edit form and the USR-03 profile form. */
 export type NameField = 'firstName' | 'surname';
 
-export const inputClass =
-  'rounded border border-slate-300 bg-white px-2 py-1 text-slate-800 aria-invalid:border-red-600';
-export const readOnlyClass =
-  'rounded border border-slate-200 bg-slate-100 px-2 py-1 text-slate-600';
+/** Component classes from `index.css` (design manual §5.1, §9). */
+export const inputClass = 'input';
+export const readOnlyClass = 'input input-readonly';
 
 /** Translated USR-02 / USR-03 message for an invalid name, or null. */
 export function useNameMessage() {

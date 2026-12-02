@@ -43,7 +43,28 @@
     "profile": "Profil"
   },
   "login": {
-    "title": "Prihlásenie"
+    "title": "Prihlásenie",
+    "eyebrow": "Interný nástroj Instea",
+    "heroTitle": "Voľno bez papierovania.",
+    "lead": "V Cestakoch ľudia z Instea žiadajú o dovolenku a PN, sledujú schvaľovanie a vidia, kto je práve preč. Pokračujte prihlásením cez svoj Google účet Instea.",
+    "cardHint": "Použite svoj Google účet Instea.",
+    "stepsLabel": "Ako to funguje",
+    "stepsTitle": "Žiadosť. Schválenie. Plán.",
+    "steps": {
+      "request": {
+        "title": "Požiadajte o voľno",
+        "body": "Vyberte dátumy a typ neprítomnosti. Pracovné dni sa spočítajú automaticky."
+      },
+      "approve": {
+        "title": "Schválenie",
+        "body": "Schvaľovateľ žiadosť hneď uvidí a rozhodne jedným kliknutím."
+      },
+      "plan": {
+        "title": "Kto je preč",
+        "body": "Tímový kalendár ukazuje všetky neprítomnosti, takže plánovanie je jednoduché."
+      }
+    },
+    "copyright": "© {{year}} Instea, s.r.o."
   },
   "leaves": {
     "list": {

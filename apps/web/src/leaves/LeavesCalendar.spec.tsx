@@ -134,7 +134,7 @@ describe('LeavesCalendar (LST-03)', () => {
     expect(eventColour(event)).toBe('rgb(210,198,190)');
     // Opaque dark text on every event (also on 50% PENDING backgrounds).
     expect(event!.style.getPropertyValue('--fc-event-contrast-color')).toBe(
-      '#1e293b',
+      '#0f172a',
     );
   });
 
@@ -183,7 +183,7 @@ describe('LeavesCalendar (LST-03)', () => {
     );
     expect(eventColour(event)).toBe('rgba(210,198,190,0.5)');
     expect(event!.style.getPropertyValue('--fc-event-contrast-color')).toBe(
-      '#1e293b',
+      '#0f172a',
     );
   });
 

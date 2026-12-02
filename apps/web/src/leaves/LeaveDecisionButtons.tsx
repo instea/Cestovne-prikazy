@@ -17,11 +17,14 @@ const DECISION_STATE: Record<LeaveDecision, LeaveState> = {
   reject: LeaveState.REJECTED,
 };
 
-const buttonBase =
-  'flex items-center gap-2 rounded px-3 py-1 text-white disabled:cursor-not-allowed disabled:opacity-50';
 const buttonClass: Record<LeaveDecision, string> = {
-  approve: `${buttonBase} bg-green-700 hover:bg-green-800`,
-  reject: `${buttonBase} bg-red-600 hover:bg-red-700`,
+  approve: 'btn btn-success btn-sm',
+  reject: 'btn btn-danger-outline btn-sm',
+};
+/** White arc on the green fill; orange arc on the white outline button. */
+const spinnerClass: Record<LeaveDecision, string> = {
+  approve: 'spinner-on-fill',
+  reject: 'spinner size-4 border-2',
 };
 
 /**
@@ -83,7 +86,7 @@ export function LeaveDecisionButtons({ leave }: { leave: LeaveDto }) {
           <span
             aria-hidden="true"
             data-testid="decision-spinner"
-            className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white"
+            className={spinnerClass[decision]}
           />
         )}
         {label}

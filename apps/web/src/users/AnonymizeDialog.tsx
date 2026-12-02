@@ -49,12 +49,12 @@ export function AnonymizeDialog({
       extra={
         <div className="space-y-3">
           {isSelf && (
-            <p className="font-medium text-red-700">
+            <p className="text-sm font-medium text-danger-fg">
               {t('users.anonymize.selfWarning')}
             </p>
           )}
-          <div className="space-y-1">
-            <label htmlFor={inputId} className="block text-sm font-medium">
+          <div className="field">
+            <label htmlFor={inputId} className="field-label">
               {t('users.anonymize.confirmLabel')}
             </label>
             <input
@@ -62,14 +62,14 @@ export function AnonymizeDialog({
               type="text"
               autoComplete="off"
               spellCheck={false}
-              className="w-full rounded border border-slate-300 px-2 py-1 disabled:opacity-50"
+              className="input w-full font-mono"
               value={typed}
               disabled={pending}
               onChange={(e) => setTyped(e.target.value)}
             />
           </div>
           {error && (
-            <p role="alert" className="rounded bg-red-100 p-2 text-red-700">
+            <p role="alert" className="alert-error">
               {error}
             </p>
           )}

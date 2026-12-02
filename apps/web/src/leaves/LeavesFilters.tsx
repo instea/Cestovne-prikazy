@@ -90,7 +90,7 @@ export function LeavesFilters({
       />
       <button
         type="button"
-        className="rounded border border-slate-300 px-3 py-1 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+        className="btn btn-ghost"
         disabled={disabled}
         onClick={clearLeavesFilter}
       >

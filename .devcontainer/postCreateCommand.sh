@@ -62,5 +62,18 @@ export COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 corepack enable || sudo corepack enable || echo "corepack enable failed" >&2
 pnpm install --frozen-lockfile || echo "pnpm install failed; run it manually" >&2
 
-# 7. Egress firewall goes here if the project wants one — see Optional additions
+# 7. herdr (terminal multiplexer for agents). The host's herdr connects over
+#    SSH (port 2222) as a "saved machine"; this side runs the headless server
+#    that owns the agent panes. Installs to ~/.local/bin, where herdr's remote
+#    discovery looks. The Claude integration adds a SessionStart hook to
+#    ~/.claude so herdr can `claude --resume` panes after a server restart.
+#    Not fatal: without network the container still works, just without herdr.
+sudo chown -R "$(id -un):$(id -gn)" "$HOME/.config/herdr"
+if curl -fsSL https://herdr.dev/install.sh | sh; then
+  "$HOME/.local/bin/herdr" integration install claude || echo "herdr claude integration failed" >&2
+else
+  echo "herdr install failed; run: curl -fsSL https://herdr.dev/install.sh | sh" >&2
+fi
+
+# 8. Egress firewall goes here if the project wants one — see Optional additions
 #    in SKILL.md. It also needs "runArgs": ["--cap-add=NET_ADMIN"].

@@ -43,7 +43,28 @@
     "profile": "Profile"
   },
   "login": {
-    "title": "Login"
+    "title": "Login",
+    "eyebrow": "Instea internal tool",
+    "heroTitle": "Time off, without the paperwork.",
+    "lead": "Cestaky is where Instea people request annual and sick leave, follow approvals and see who is away. Sign in with your Instea Google account to continue.",
+    "cardHint": "Use your Instea Google account.",
+    "stepsLabel": "How it works",
+    "stepsTitle": "Request. Approve. Plan.",
+    "steps": {
+      "request": {
+        "title": "Request leave",
+        "body": "Pick the dates and the type of leave. Work days are counted for you."
+      },
+      "approve": {
+        "title": "Get it approved",
+        "body": "Your approver sees the request right away and decides in one click."
+      },
+      "plan": {
+        "title": "See who is away",
+        "body": "The team calendar shows every leave, so planning is easy."
+      }
+    },
+    "copyright": "© {{year}} Instea, s.r.o."
   },
   "leaves": {
     "list": {

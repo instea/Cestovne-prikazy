@@ -128,7 +128,7 @@ export function ConfirmDialog({
     <button
       ref={cancelRef}
       type="button"
-      className="rounded border border-slate-300 px-3 py-1 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+      className="btn btn-secondary"
       disabled={pending}
       onClick={onCancel}
     >
@@ -138,7 +138,7 @@ export function ConfirmDialog({
   const confirmButton = (
     <button
       type="button"
-      className="flex items-center gap-2 rounded bg-red-700 px-3 py-1 text-white hover:bg-red-800 disabled:cursor-not-allowed disabled:opacity-50"
+      className="btn btn-danger"
       disabled={pending || confirmDisabled}
       aria-busy={pending}
       onClick={onConfirm}
@@ -147,7 +147,7 @@ export function ConfirmDialog({
         <span
           aria-hidden="true"
           data-testid={spinnerTestId}
-          className="h-4 w-4 animate-spin rounded-full border-2 border-red-300 border-t-white"
+          className="spinner-on-fill"
         />
       )}
       {confirmLabel}
@@ -163,7 +163,7 @@ export function ConfirmDialog({
     >
       <div
         data-testid="dialog-backdrop"
-        className="absolute inset-0 bg-slate-900/40"
+        className="absolute inset-0 bg-brand-ink/40"
         onClick={() => {
           if (!pending) onCancel();
         }}
@@ -175,15 +175,17 @@ export function ConfirmDialog({
         aria-labelledby={titleId}
         aria-describedby={bodyId}
         tabIndex={-1}
-        className="relative w-full max-w-md space-y-4 rounded bg-white p-6 text-left shadow-lg focus:outline-none"
+        className="dialog"
       >
-        <h2 id={titleId} className="text-lg font-semibold">
+        <h2 id={titleId} className="dialog-title">
           {title}
         </h2>
-        <p id={bodyId}>{children}</p>
+        <p id={bodyId} className="text-sm leading-relaxed text-brand-ink/80">
+          {children}
+        </p>
         {extra}
-        {error && <p className="text-red-700">{error}</p>}
-        <div className="flex justify-end gap-3">
+        {error && <p className="field-error">{error}</p>}
+        <div className="flex flex-wrap justify-end gap-3 pt-2">
           {confirmFirst ? confirmButton : cancelButton}
           {confirmFirst ? cancelButton : confirmButton}
         </div>

@@ -4,11 +4,18 @@ import { useTranslation } from 'react-i18next';
 export function ErrorPage() {
   const { t } = useTranslation();
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-4">
-      <h1 className="text-2xl font-semibold">{t('app.errorTitle')}</h1>
+    <div className="flex min-h-screen flex-col items-center justify-center gap-6 p-4 text-center">
+      <img
+        src="/brand/favicon.svg"
+        alt=""
+        width={48}
+        height={48}
+        className="size-12"
+      />
+      <h1 className="page-title">{t('app.errorTitle')}</h1>
       <button
         type="button"
-        className="rounded bg-slate-800 px-4 py-2 text-white"
+        className="btn btn-primary"
         onClick={() => window.location.reload()}
       >
         {t('app.reload')}

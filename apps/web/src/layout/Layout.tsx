@@ -15,17 +15,14 @@ function PendingBadge() {
   const count = data?.length ?? 0;
   if (count === 0) return null;
   return (
-    <span
-      aria-label={t('nav.pendingCount', { count })}
-      className="ml-1 rounded-full bg-red-600 px-2 text-xs text-white"
-    >
+    <span aria-label={t('nav.pendingCount', { count })} className="count-badge">
       {count}
     </span>
   );
 }
 
-const linkClass = ({ isActive }: { isActive: boolean }) =>
-  `block rounded px-3 py-2 ${isActive ? 'bg-slate-700 text-white' : 'text-slate-200 hover:bg-slate-700'}`;
+/** NavLink adds `active` itself; `.nav-link.active` draws the orange dot. */
+const linkClass = 'nav-link';
 
 export function Layout() {
   const { t } = useTranslation();
@@ -51,14 +48,26 @@ export function Layout() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="bg-slate-800 text-white">
-        <nav className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 px-4 py-2">
-          <NavLink to="/leaves" className="mr-4 text-lg font-semibold">
-            {t('app.name')}
+      <header className="sticky top-0 z-40 border-b border-brand-ink/10 bg-surface-card">
+        <nav className="mx-auto flex max-w-page flex-wrap items-center gap-2 px-4 py-3 sm:px-6 lg:px-8">
+          <NavLink
+            to="/leaves"
+            className="mr-4 flex items-center gap-3 rounded-sm"
+          >
+            <img
+              src="/brand/instea-logo-full.svg"
+              alt=""
+              width={122}
+              height={17}
+              className="h-[17px] w-auto"
+            />
+            <span className="border-l border-brand-ink/15 pl-3 text-sm font-medium text-brand-ink/60">
+              {t('app.name')}
+            </span>
           </NavLink>
           <button
             type="button"
-            className="ml-auto rounded px-3 py-2 md:hidden"
+            className="btn btn-ghost btn-sm ml-auto md:hidden"
             aria-label={t('nav.toggle')}
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen((o) => !o)}
@@ -66,7 +75,7 @@ export function Layout() {
             {t('nav.menu')}
           </button>
           <div
-            className={`${menuOpen ? 'flex' : 'hidden'} w-full flex-col gap-1 md:flex md:w-auto md:flex-1 md:flex-row md:items-center`}
+            className={`${menuOpen ? 'flex' : 'hidden'} w-full flex-col items-start gap-1 pt-2 md:flex md:w-auto md:flex-1 md:flex-row md:items-center md:pt-0`}
           >
             <NavLink to="/leaves" end className={linkClass}>
               {t('nav.leaves')}
@@ -88,7 +97,7 @@ export function Layout() {
             <div className="relative md:ml-auto">
               <button
                 type="button"
-                className="rounded px-3 py-2 hover:bg-slate-700"
+                className="btn btn-ghost btn-sm font-medium"
                 aria-haspopup="menu"
                 aria-expanded={userMenuOpen}
                 onClick={() => setUserMenuOpen((o) => !o)}
@@ -98,12 +107,12 @@ export function Layout() {
               {userMenuOpen && (
                 <div
                   role="menu"
-                  className="absolute right-0 z-10 mt-1 w-48 rounded bg-white py-1 text-slate-800 shadow-lg"
+                  className="menu absolute right-0 z-10 mt-2 w-56"
                 >
                   <NavLink
                     role="menuitem"
                     to="/profile"
-                    className="block px-4 py-2 hover:bg-slate-100"
+                    className="menu-item"
                     onClick={() => setUserMenuOpen(false)}
                   >
                     {t('nav.profile')}
@@ -111,16 +120,16 @@ export function Layout() {
                   <NavLink
                     role="menuitem"
                     to="/summary"
-                    className="block px-4 py-2 hover:bg-slate-100"
+                    className="menu-item"
                     onClick={() => setUserMenuOpen(false)}
                   >
                     {t('nav.summary')}
                   </NavLink>
-                  <LanguageSelect className="px-4 py-2" />
+                  <LanguageSelect className="px-3 py-2" />
                   <button
                     type="button"
                     role="menuitem"
-                    className="block w-full px-4 py-2 text-left hover:bg-slate-100"
+                    className="menu-item"
                     onClick={logout}
                   >
                     {t('nav.logout')}
@@ -131,10 +140,10 @@ export function Layout() {
           </div>
         </nav>
       </header>
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
+      <main className="mx-auto w-full max-w-page flex-1 px-4 py-8 sm:px-6 lg:px-8">
         <Outlet />
       </main>
-      <footer className="py-4 text-center text-xs text-slate-500">
+      <footer className="py-6 text-center font-mono text-xs tracking-wider text-brand-ink/60">
         {`v${__APP_VERSION__}`}
       </footer>
     </div>

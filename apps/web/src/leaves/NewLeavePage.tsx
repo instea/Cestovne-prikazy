@@ -20,10 +20,8 @@ import { formatNumber, translateErrorCode } from '../i18n/format';
 import { LEAVES_ROOT_KEY } from '../layout/query-keys';
 import { showSuccessToast } from '../ui/toast-store';
 
-const inputClass =
-  'rounded border border-slate-300 bg-white px-2 py-1 text-slate-800 aria-invalid:border-red-600';
-const readOnlyClass =
-  'rounded border border-slate-200 bg-slate-100 px-2 py-1 text-slate-600';
+const inputClass = 'input';
+const readOnlyClass = 'input input-readonly';
 
 /** Server codes shown as their own message; anything else is "Could not save". */
 const FORM_ERROR_CODES = new Set<string>([
@@ -126,8 +124,10 @@ export function NewLeavePage() {
     const inputId = `${id}-${name}`;
     const message = fieldMessage(name);
     return (
-      <div className="flex flex-col gap-1">
-        <label htmlFor={inputId}>{t(`leaves.form.${name}`)}</label>
+      <div className="field">
+        <label htmlFor={inputId} className="field-label">
+          {t(`leaves.form.${name}`)}
+        </label>
         <input
           id={inputId}
           type="date"
@@ -138,7 +138,7 @@ export function NewLeavePage() {
           onChange={(e) => onChange(e.target.value)}
         />
         {message && (
-          <span id={`${inputId}-error`} className="text-sm text-red-700">
+          <span id={`${inputId}-error`} className="field-error">
             {message}
           </span>
         )}
@@ -147,10 +147,10 @@ export function NewLeavePage() {
   }
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-2xl font-semibold">{t('leaves.form.title')}</h1>
+    <div className="page">
+      <h1 className="page-title">{t('leaves.form.title')}</h1>
       <form
-        className="flex max-w-md flex-col gap-4"
+        className="form-panel"
         noValidate
         onSubmit={(e) => {
           e.preventDefault();
@@ -164,8 +164,10 @@ export function NewLeavePage() {
           });
         }}
       >
-        <div className="flex flex-col gap-1">
-          <label htmlFor={`${id}-type`}>{t('leaves.form.type')}</label>
+        <div className="field">
+          <label htmlFor={`${id}-type`} className="field-label">
+            {t('leaves.form.type')}
+          </label>
           <select
             id={`${id}-type`}
             className={inputClass}
@@ -186,18 +188,18 @@ export function NewLeavePage() {
           setEndEdited(true);
           update({ endDate });
         })}
-        <div className="flex flex-col gap-1">
-          <label htmlFor={`${id}-workDays`}>
+        <div className="field">
+          <label htmlFor={`${id}-workDays`} className="field-label">
             {t('leaves.form.numWorkDays')}
           </label>
           <input
             id={`${id}-workDays`}
-            className={readOnlyClass}
+            className={`${readOnlyClass} font-mono tabular-nums`}
             value={workDays === null ? '' : formatNumber(workDays, lang)}
             readOnly
           />
         </div>
-        <label className="flex items-center gap-2">
+        <label className="check-row">
           <input
             type="checkbox"
             checked={values.isHalfDay}
@@ -205,20 +207,16 @@ export function NewLeavePage() {
           />
           {t('leaves.form.isHalfDay')}
         </label>
-        {rule && (
-          <p className="rounded bg-red-100 p-3 text-red-700">
-            {translateErrorCode(rule)}
-          </p>
-        )}
+        {rule && <p className="alert-error">{translateErrorCode(rule)}</p>}
         {create.isError && (
-          <p role="alert" className="rounded bg-red-100 p-3 text-red-700">
+          <p role="alert" className="alert-error">
             {serverMessage(create.error)}
           </p>
         )}
-        <div className="flex gap-3">
+        <div className="flex flex-wrap gap-3 pt-1">
           <button
             type="submit"
-            className="rounded bg-slate-800 px-3 py-1 text-white disabled:cursor-not-allowed disabled:opacity-50"
+            className="btn btn-primary"
             disabled={invalid || create.isPending}
           >
             {create.isPending
@@ -227,7 +225,7 @@ export function NewLeavePage() {
           </button>
           <button
             type="button"
-            className="rounded border border-slate-300 px-3 py-1"
+            className="btn btn-secondary"
             onClick={() => void navigate('/leaves')}
           >
             {t('common.cancel')}
