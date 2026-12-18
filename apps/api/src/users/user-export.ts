@@ -7,7 +7,7 @@ import type {
 import type { UserDto } from '@leaves/shared/dto';
 import type { IsoDate, LeaveState, LeaveType } from '@leaves/shared/leaves';
 import { format } from 'date-fns';
-import type { FilterQuery } from 'mongoose';
+import type { QueryFilter } from 'mongoose';
 import type { AuditLog } from '../audit/audit-log.schema';
 import type { Leave } from '../leaves/leave.schema';
 
@@ -147,7 +147,7 @@ export function isExportedEntry(
 export function exportedEntriesFilter(
   userId: string,
   ownLeaveIds: ReadonlySet<string>,
-): FilterQuery<AuditLog> {
+): QueryFilter<AuditLog> {
   return {
     $or: [
       { actorId: userId },
