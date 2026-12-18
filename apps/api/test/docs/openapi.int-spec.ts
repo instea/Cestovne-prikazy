@@ -73,7 +73,7 @@ const allowsErrorBody = (schema: unknown): boolean =>
 const jsonOf = (response: unknown) =>
   (response as ResponseObject).content?.['application/json'];
 const ATTENDANCE = '/api/attendence/{year}/{month}';
-const NOT_FOUND_ROUTE = '{/*splat}';
+const NOT_FOUND_ROUTE = '/{*splat}';
 
 interface RouteLayer {
   route?: { path: string; methods: Record<string, boolean> };
@@ -121,7 +121,7 @@ describe('OpenAPI document (DOC-02)', () => {
     ).router.stack;
     const registered = new Set<string>();
     for (const layer of stack) {
-      // `{/*splat}`: Nest's not-found handler (all methods → 404), a
+      // `/{*splat}`: Nest's not-found handler (all methods → 404), a
       // framework layer (test/security/router-stack.int-spec.ts).
       if (
         !layer.route ||

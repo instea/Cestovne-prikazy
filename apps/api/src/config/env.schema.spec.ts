@@ -307,8 +307,8 @@ describe('isSmtpConfigured', () => {
         asUndefined[k] = undefined;
         asEmpty[k] = k === 'SMTP_PORT' ? 0 : '';
       }
-      expect(isSmtpConfigured(asUndefined as never)).toBe(false);
-      expect(isSmtpConfigured(asEmpty as never)).toBe(false);
+      expect(isSmtpConfigured(asUndefined)).toBe(false);
+      expect(isSmtpConfigured(asEmpty)).toBe(false);
     },
   );
 });
