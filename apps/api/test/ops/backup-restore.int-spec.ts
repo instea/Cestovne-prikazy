@@ -117,6 +117,12 @@ describe('deploy/backup.sh and deploy/restore.sh (OPS-02)', () => {
       FAKE_POD: opts.pod ?? container.getName().replace(/^\//, ''),
     };
     const child = execFile('bash', [path, ...args], { env, cwd: work });
+    // A script that exits before reading stdin (e.g. the --force-live
+    // refusal) closes the pipe: the write then fails with EPIPE, which is
+    // expected and must not surface as an unhandled error of the run.
+    child.stdin?.on('error', (err: NodeJS.ErrnoException) => {
+      if (err.code !== 'EPIPE') throw err;
+    });
     child.stdin?.end(opts.input ?? '');
     let stdout = '';
     let stderr = '';
