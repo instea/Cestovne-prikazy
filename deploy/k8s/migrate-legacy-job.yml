@@ -1,6 +1,6 @@
-# MIG-04 step 11: one-off MIG-01 migration (cestaky_legacy -> cestaky) as a
+# MIG-04 step 9: one-off MIG-01 migration (cestaky_legacy -> cestaky) as a
 # Job with the new image. NOT applied with the other manifests; only during
-# the cutover window (deploy/CUTOVER.md, steps 11-12):
+# the cutover window (deploy/CUTOVER.md, steps 9-10):
 #   dry run:  kubectl apply -f migrate-legacy-job.yml
 #   real run: kubectl delete job migrate-legacy
 #             kubectl set env --local -o yaml -f migrate-legacy-job.yml \

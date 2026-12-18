@@ -392,12 +392,12 @@ migrate:legacy --dry-run`, review `report.md`, fill the generated
 
     ```csv
     code,recordId,decision,decidedBy,note
-    LEAVE_END_BEFORE_START,<leave id>,fix-in-source-before-cutover,<name>,swap dates (MIG-04 step 10 script)
+    LEAVE_END_BEFORE_START,<leave id>,fix-in-source-before-cutover,<name>,swap dates (MIG-04 step 8 script)
     USER_PLACEHOLDER_CREATED,<user id>,accept,<name>,removed employee
     ```
 
     `decision` is one of `accept`, `fix-in-source-before-cutover`,
-    `fix-in-script`, `drop`. Source fixes run in MIG-04 step 10 as a reviewed
+    `fix-in-script`, `drop`. Source fixes run in MIG-04 step 8 as a reviewed
     `mongosh` script on `cestaky_legacy`, never on the old database.
 
 ### Exit criterion and sign-off (operator, MIG-04)

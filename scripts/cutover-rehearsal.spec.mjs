@@ -28,7 +28,7 @@ const report = (over = {}) => ({
 const failed = (result) =>
   result.checks.filter((c) => !c.ok).map((c) => c.name);
 
-describe('goNoGo (MIG-04 step 12)', () => {
+describe('goNoGo (MIG-04 step 10)', () => {
   it('is GO for exit 0, no errors, matching counts and the dry run codes', () => {
     const result = goNoGo(report(), {
       exitCode: 0,

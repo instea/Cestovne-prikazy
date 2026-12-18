@@ -1,4 +1,4 @@
-# OPS-03: replaces the old cestaky-ingress at cutover (MIG-04 step 14). Same
+# OPS-03: replaces the old cestaky-ingress at cutover (MIG-04 step 12). Same
 # name, class and /cestaky prefix rewrite; the host nginx stays unchanged.
 apiVersion: networking.k8s.io/v1
 kind: Ingress

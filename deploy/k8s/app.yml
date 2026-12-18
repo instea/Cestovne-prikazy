@@ -39,7 +39,7 @@ spec:
         - name: cestaky2
           # :2.0.0 until the MIG-04 cutover (pushed by the rewrite PR, then by
           # release v2.0.0); `latest` still belongs to the old app's
-          # Deployment. At cutover step 16 this becomes :latest
+          # Deployment. At cutover step 14 this becomes :latest
           # (deploy/CUTOVER.md). Keel follows a new digest of the same tag.
           image: registry.instea.co/cestovne-prikazy:2.0.0
           imagePullPolicy: Always

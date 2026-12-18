@@ -37,8 +37,8 @@ URL-encode special characters in the user name and password.
 
 ## `cestaky2-migration-secrets` (cutover only, `migrate-legacy-job.yml`)
 
-Temporary: created in the cutover window (MIG-04 step 11) and deleted the
-day after (step 16), see [`deploy/CUTOVER.md`](../CUTOVER.md).
+Temporary: created in the cutover window (MIG-04 step 9) and deleted the
+day after (step 14), see [`deploy/CUTOVER.md`](../CUTOVER.md).
 
 | Key                | Env var            | Used for                                                 |
 | ------------------ | ------------------ | -------------------------------------------------------- |

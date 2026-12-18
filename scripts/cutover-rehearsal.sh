@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# MIG-04 local cutover rehearsal: runs steps 6-13 of deploy/CUTOVER.md with
+# MIG-04 local cutover rehearsal: runs steps 4-11 of deploy/CUTOVER.md with
 # docker containers instead of the cluster (mongo:3.6 for the old database,
 # the mongo:8.0 image of deploy/k8s/mongo8.yml for the new one, the new app
 # image) and prints a timing table. Optionally rehearses the Rollback with
@@ -13,9 +13,9 @@
 #                         the MIG-03 synthetic legacy dataset.
 #   --fix-script <file>   mongosh script for findings decided as
 #                         fix-in-source-before-cutover, run on cestaky_legacy
-#                         (step 10). Default with the synthetic data: a
+#                         (step 8). Default with the synthetic data: a
 #                         built-in fix of its one invalid leave; else none.
-#   --decisions <csv>     MIG-02 decisions.csv: step 12 then also requires a
+#   --decisions <csv>     MIG-02 decisions.csv: step 10 then also requires a
 #                         decision for every warning code.
 #   --image <ref>         new app image (default: build cestaky2:rehearsal
 #                         from this checkout)
@@ -143,7 +143,7 @@ timing_table() {
       esac
       echo "| ${STEP_IDS[i]} | ${STEP_NAMES[i]} | $(fmt "$ms") | ${STEP_RESULTS[i]} |"
     done
-    echo "| | **Steps 6-13** | **$(fmt "$main")** | |"
+    echo "| | **Steps 4-11** | **$(fmt "$main")** | |"
     if [ "$rollback" -gt 0 ]; then echo "| | **Rollback** | **$(fmt "$rollback")** | |"; fi
   } | tee "$OUT/timings.md"
 }
@@ -296,26 +296,26 @@ else
 fi
 step_done
 
-# Runbook step 7 compares against counts taken from the old pod before step 8.
+# Runbook step 5 compares against counts taken from the old pod before step 6.
 read -r SRC_USERS SRC_LEAVES <<<"$(counts36 "$(cname prod36)")"
 echo "source counts (old pod): users $SRC_USERS, leaves $SRC_LEAVES"
 
-# -------------------------------------------------------------- step 6
-step 6 "Final dump with the MongoDB 3.6 tools + SHA256SUMS"
+# -------------------------------------------------------------- step 4
+step 4 "Final dump with the MongoDB 3.6 tools + SHA256SUMS"
 STAMP="$(date +%F-%H%M)"
 DUMP_FILE="$OUT/final/cestaky-$STAMP.gz"
 # As kubernetes/backup.cestaky.sh (legacy-final) does inside the mongo3 pod.
 docker exec "$(cname prod36)" mongodump --quiet --db cestaky -u root -p "$OLD_ROOT_PW" \
   --authenticationDatabase admin --gzip --archive=/tmp/mongo1.dump.gz
 docker cp "$(cname prod36):/tmp/mongo1.dump.gz" "$DUMP_FILE"
-# Stand-in for the step 4 archive of server/download (empty locally).
+# Stand-in for the step 2 archive of server/download (empty locally).
 mkdir -p "$WORK/download-$STAMP"
 tar czf "$OUT/final/cestaky-download-$STAMP.tar.gz" -C "$WORK" "download-$STAMP"
 (cd "$OUT/final" && sha256sum "cestaky-$STAMP.gz" "cestaky-download-$STAMP.tar.gz" >SHA256SUMS && sha256sum -c SHA256SUMS)
 step_done
 
-# -------------------------------------------------------------- step 7
-step 7 "Verify the dump restores into a throwaway mongo:3.6, compare counts"
+# -------------------------------------------------------------- step 5
+step 5 "Verify the dump restores into a throwaway mongo:3.6, compare counts"
 start_mongo36 verify36
 # No root user here: wait for the plain server (bounded, as in the runbook).
 ready=
@@ -342,13 +342,13 @@ fi
 docker rm -f "$(cname verify36)" >/dev/null
 step_done
 
-# -------------------------------------------------------------- step 8
-step 8 "Delete the old app and database (container removed, dump kept)"
+# -------------------------------------------------------------- step 6
+step 6 "Stop the old database (container removed locally, dump kept)"
 docker rm -f "$(cname prod36)" >/dev/null
 step_done
 
-# -------------------------------------------------------------- step 9
-step 9 "Deploy the new stack: mongo8 + rs-init script + app, /health-check 200"
+# -------------------------------------------------------------- step 7
+step 7 "Deploy the new stack: mongo8 + rs-init script + app, /health-check 200"
 openssl rand -base64 756 >"$WORK/keyfile"
 chmod 0644 "$WORK/keyfile"
 MONGO8_PORT="$("${HELPER[@]}" free-port)"
@@ -375,8 +375,8 @@ APP_PORT="$("${HELPER[@]}" free-port)"
 start_app app "$APP_PORT" "$APP_MONGO_URL"
 step_done
 
-# ------------------------------------------------------------- step 10
-step 10 "Restore the final dump into cestaky_legacy (MIG-01 command) + fix script"
+# -------------------------------------------------------------- step 8
+step 8 "Restore the final dump into cestaky_legacy (MIG-01 command) + fix script"
 # Streamed through stdin like the runbook's `kubectl exec -i` (the pod's /tmp
 # is a 64 MiB volume).
 docker exec -i "$(cname mongo8)" mongorestore --quiet -u root -p "$NEW_ROOT_PW" --authenticationDatabase admin \
@@ -408,8 +408,8 @@ SRC_PENDING="$(new8 cestaky_legacy 'print(db.leaves.countDocuments({ $or: [{ sta
 echo "source PENDING leaves (incl. missing state): $SRC_PENDING"
 step_done
 
-# ------------------------------------------------------------- step 11
-step 11 "Migration with the new image (Job command): dry run, then for real"
+# -------------------------------------------------------------- step 9
+step 9 "Migration with the new image (Job command): dry run, then for real"
 "${HELPER[@]}" manifest job-script >"$WORK/migrate.sh"
 chmod 0777 "$OUT/migration"
 migrate() {
@@ -426,7 +426,7 @@ set -e
 DRY_DIR="$(find "$OUT/migration" -maxdepth 1 -name '*-dry-run' | sort | tail -1)"
 echo "dry run: exit $DRY_EXIT, report $DRY_DIR"
 if [ "$DRY_EXIT" -ne 0 ]; then
-  echo "Dry run failed: fix (step 10) or ABORT/ROLLBACK; the real run is not started" >&2
+  echo "Dry run failed: fix (step 8) or ABORT/ROLLBACK; the real run is not started" >&2
   exit 1
 fi
 set +e
@@ -437,8 +437,8 @@ RUN_DIR="$(find "$OUT/migration" -maxdepth 1 -name '*-migrate' | sort | tail -1)
 echo "migration: exit $RUN_EXIT, report $RUN_DIR"
 step_done
 
-# ------------------------------------------------------------- step 12
-step 12 "Go/no-go"
+# ------------------------------------------------------------- step 10
+step 10 "Go/no-go"
 gonogo=("${HELPER[@]}" go-no-go "$RUN_DIR/report.json" --exit-code "$RUN_EXIT" \
   --dry-run-report "$DRY_DIR/report.json")
 if [ -n "$DECISIONS" ]; then gonogo+=(--decisions "$DECISIONS"); fi
@@ -446,8 +446,8 @@ if [ -n "$DECISIONS" ]; then gonogo+=(--decisions "$DECISIONS"); fi
 MIGRATED_LEAVES="$(node -e 'process.stdout.write(String(require(process.argv[1]).migrated.leaves))' "$RUN_DIR/report.json")"
 step_done GO
 
-# ------------------------------------------------------------- step 13
-step 13 "Smoke test: API checks on the migrated data + TST-03 E2E subset"
+# ------------------------------------------------------------- step 11
+step 11 "Smoke test: API checks on the migrated data + TST-03 E2E subset"
 "${HELPER[@]}" smoke --base-url "http://127.0.0.1:$APP_PORT" \
   --mongo-url "mongodb://root:$NEW_ROOT_PW@127.0.0.1:$MONGO8_PORT/cestaky?authSource=admin&directConnection=true" \
   --expect-leaves "$MIGRATED_LEAVES" --expect-pending "$SRC_PENDING" --m2m "$M2M"
@@ -475,7 +475,7 @@ step R2 "Rollback: scale the new app to 0"
 docker rm -f "$(cname app)" >/dev/null
 step_done
 
-step R3-R4 "Rollback: old database on a fresh volume + restore.sh restore of the final dump"
+step R3-R4 "Rollback fallback: old database on a fresh volume + restore.sh restore of the final dump"
 start_mongo36 old36 -e MONGO_INITDB_ROOT_USERNAME=root -e "MONGO_INITDB_ROOT_PASSWORD=$OLD_ROOT_PW"
 wait_mongo "$(cname old36)" mongo
 docker cp "$DUMP_FILE" "$(cname old36):/tmp/mongo.dump.gz"
@@ -490,7 +490,7 @@ if [ "$R_USERS" != "$SRC_USERS" ] || [ "$R_LEAVES" != "$SRC_LEAVES" ]; then
 fi
 step_done
 
-step R3-app "Rollback: start the old app ($OLD_IMAGE) and check it serves the data"
+step R5 "Rollback: start the old app ($OLD_IMAGE) and check it serves the data"
 mkdir -p "$WORK/old-secrets"
 openssl rand -hex 32 >"$WORK/old-secrets/key.pem"
 chmod 0644 "$WORK/old-secrets/key.pem"

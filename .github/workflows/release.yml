@@ -125,7 +125,7 @@ jobs:
       # Off until the cutover: `latest` would make Keel roll the new image onto
       # the old app's Deployment (cestovne-prikazy:latest), which cannot run
       # it (MongoDB 3.6). Switch on with the repository variable
-      # PUSH_LATEST=true at MIG-04 step 16 (deploy/CUTOVER.md).
+      # PUSH_LATEST=true at MIG-04 step 14 (deploy/CUTOVER.md).
       # Re-running an old master run (e.g. after a flaky failure) must not roll
       # production back: Keel deploys `latest`. Checked after the build so a
       # newer run that finished meanwhile is seen too; master runs share one

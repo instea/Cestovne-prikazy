@@ -10,10 +10,10 @@
 //   manifest <what>                   prints a piece of deploy/k8s:
 //                                     rs-init-js | job-script | mongo-image
 //   go-no-go <report.json> [--dry-run-report <file>] [--decisions <csv>]
-//                                     MIG-04 step 12 criteria; exit 1 = no-go
+//                                     MIG-04 step 10 criteria; exit 1 = no-go
 //   smoke --base-url <url> --mongo-url <url> --expect-leaves <n>
 //         --expect-pending <n> --m2m <user:password>
-//                                     MIG-04 step 13 API checks (fake Google
+//                                     MIG-04 step 11 API checks (fake Google
 //                                     verifier; NODE_ENV=test app)
 //   rollback-check --base-url <url> --key <key.pem> --admin-id <id>
 //         --expect-users <n> --expect-leaves <n>
@@ -130,7 +130,7 @@ export function decidedCodes(csv) {
 }
 
 /**
- * MIG-04 step 12 go/no-go: exit code 0, no error findings, migrated + skipped
+ * MIG-04 step 10 go/no-go: exit code 0, no error findings, migrated + skipped
  * = source for users and leaves, every warning code decided (when a
  * decisions file is given), same finding codes as the dry run.
  */

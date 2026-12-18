@@ -140,7 +140,7 @@ out within 10 minutes (`microk8s kubectl -n keel logs deploy/keel | grep
 
 ## 4. Load the production data
 
-Uses the cutover's commands ([`CUTOVER.md`](CUTOVER.md) steps 6, 10 and 11) without the downtime: the old app keeps running.
+Uses the cutover's commands ([`CUTOVER.md`](CUTOVER.md) steps 4, 8 and 9) without the downtime: the old app keeps running.
 
 Working directory (personal data, mode 700) and the report directory of
 the migration Job (uid 1000 = the image's `node` user):
@@ -165,7 +165,7 @@ microk8s kubectl exec "$MONGO3_POD" -- sh -c 'mongo --quiet -u "$MONGO_INITDB_RO
 ```
 
 **Restore** users and leaves into `cestaky_legacy` on MongoDB 8 (the
-command of [`CUTOVER.md` step 10](CUTOVER.md#10-restore-the-legacy-data-into-mongodb-8--operator));
+command of [`CUTOVER.md` step 8](CUTOVER.md#8-restore-the-legacy-data-into-mongodb-8--operator));
 the count must equal the one above:
 
 ```sh
@@ -179,7 +179,7 @@ microk8s kubectl exec mongo8-sfset-0 -c mongo8 -- sh -c 'mongosh --quiet \
 ```
 
 **Migrate** with the Job (secret and `wait_job` as in
-[`CUTOVER.md` step 11](CUTOVER.md#11-migrate-k8s-job-with-the-new-image--operator)).
+[`CUTOVER.md` step 9](CUTOVER.md#9-migrate-k8s-job-with-the-new-image--operator)).
 Secret `cestaky2-migration-secrets` is created once and kept while the
 preview runs:
 
@@ -307,15 +307,15 @@ record and the Google OAuth origin.
 With the preview running, [`CUTOVER.md`](CUTOVER.md) changes as follows
 (everything else stays):
 
-- **Step 9**: the new stack already runs; only check it (`rollout
-status`, `/health-check`, port-forward for step 13). Secrets stay.
-- **Step 10**: empty `cestaky_legacy` first (command in
+- **Step 7**: the new stack already runs; only check it (`rollout
+status`, `/health-check`, port-forward for step 11). Secrets stay.
+- **Step 8**: empty `cestaky_legacy` first (command in
   [Refresh the data](#refresh-the-data)), then restore the final dump.
-- **Step 11**: the real run is `MIGRATE_MODE=replace` (the target holds the
+- **Step 9**: the real run is `MIGRATE_MODE=replace` (the target holds the
   preview data; `migrate` would refuse with exit code `2`).
-- **Step 14**: also set `BASE_URL: https://cestaky.instea.co` in
+- **Step 12**: also set `BASE_URL: https://cestaky.instea.co` in
   [`k8s/config.yml`](k8s/config.yml) (merged before the window), apply it
   and `rollout restart` the Deployment, then apply `ingress.yml`.
-- **Step 16**: also delete `cestaky2-ingress` (or keep
+- **Step 14**: also delete `cestaky2-ingress` (or keep
   `cestaky2.instea.co` as an alias until users moved), and remove its
   nginx site and OAuth origin when done.
