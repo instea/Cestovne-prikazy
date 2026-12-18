@@ -323,6 +323,15 @@ old backup cron entry, if any (`sudo crontab -e`):
 ```sh
 microk8s kubectl scale statefulset mongo3-sfset --replicas=0
 microk8s kubectl wait --for=delete pod -l app=mongo3 --timeout=120s
+# pin the old app to its own image: it runs :latest with Keel force, and
+# :latest becomes the new app in step 14 (a Rollback would then start the
+# wrong image); use cestovne-prikazy@<digest> if the pre-window check found one
+microk8s kubectl annotate deployment cestaky-deployment \
+  keel.sh/policy- keel.sh/match-tag- keel.sh/trigger- keel.sh/pollSchedule-
+microk8s kubectl set image deployment/cestaky-deployment \
+  cestaky=registry.instea.co/cestovne-prikazy:0.1.0
+microk8s kubectl get deployment cestaky-deployment \
+  -o jsonpath='{.spec.template.spec.containers[0].image}{"\n"}'   # …:0.1.0
 microk8s kubectl get statefulset mongo3-sfset deployment cestaky-deployment   # both 0/0
 microk8s kubectl get pvc mongo3-pvc && microk8s kubectl get ingress cestaky-ingress   # both still exist
 ```
@@ -781,7 +790,9 @@ data as of the freeze (step 3):
   ```
 
 - **Keep `cestaky-deployment` at 0** except in a Rollback; it has no
-  Ingress any more.
+  Ingress any more. It is pinned to `cestovne-prikazy:0.1.0` without Keel
+  annotations (step 6), so moving `:latest` to the new app does not touch
+  it; never point it at `:latest` again.
 - **Backups**: the old data no longer changes; the final dump on the
   encrypted drive (step 4) is its backup. The old backup cron entry stays
   commented out.

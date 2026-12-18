@@ -10,10 +10,10 @@ metadata:
     app: cestaky2
 data:
   NODE_ENV: production
-  # Preview (deploy/PREVIEW.md): the new app runs at cestaky2.instea.co
-  # until the cutover, which sets this back to https://cestaky.instea.co
-  # (deploy/CUTOVER.md step 12).
-  BASE_URL: https://cestaky2.instea.co
+  # Production URL, applied at the cutover (deploy/CUTOVER.md step 12).
+  # The preview at cestaky2.instea.co applies this file with BASE_URL
+  # replaced by https://cestaky2.instea.co (deploy/PREVIEW.md).
+  BASE_URL: https://cestaky.instea.co
   HOSTED_DOMAIN: instea.co
   GOOGLE_CLIENT_ID: 914978031481-bk8e8bj1ur0vhq4qlh7n7875drin9r0e.apps.googleusercontent.com
   SMTP_HOST: smtp.gmail.com

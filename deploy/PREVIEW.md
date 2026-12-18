@@ -40,15 +40,15 @@ browser ─ https://cestaky2.instea.co
   → Service `mongo8-service` → StatefulSet `mongo8-sfset` (MongoDB 8, rs0)
 ```
 
-| Manifest                                                   | Preview                                                                                     |
-| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| [`k8s/mongo8.yml`](k8s/mongo8.yml)                         | applied                                                                                     |
-| [`k8s/mongo8-rs-init.yml`](k8s/mongo8-rs-init.yml)         | applied                                                                                     |
-| [`k8s/config.yml`](k8s/config.yml)                         | applied (`BASE_URL: https://cestaky2.instea.co`)                                            |
-| [`k8s/app.yml`](k8s/app.yml)                               | applied (`cestovne-prikazy:2.0.0`)                                                          |
-| [`k8s/preview-ingress.yml`](k8s/preview-ingress.yml)       | applied                                                                                     |
-| [`k8s/migrate-legacy-job.yml`](k8s/migrate-legacy-job.yml) | run for each data load                                                                      |
-| [`k8s/ingress.yml`](k8s/ingress.yml)                       | **never** before the cutover: it is named `cestaky-ingress` and would replace the old app's |
+| Manifest                                                   | Preview                                                                                              |
+| ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| [`k8s/mongo8.yml`](k8s/mongo8.yml)                         | applied                                                                                              |
+| [`k8s/mongo8-rs-init.yml`](k8s/mongo8-rs-init.yml)         | applied                                                                                              |
+| [`k8s/config.yml`](k8s/config.yml)                         | applied with `BASE_URL` replaced by `https://cestaky2.instea.co` (the file holds the production URL) |
+| [`k8s/app.yml`](k8s/app.yml)                               | applied (`cestovne-prikazy:2.0.0`)                                                                   |
+| [`k8s/preview-ingress.yml`](k8s/preview-ingress.yml)       | applied                                                                                              |
+| [`k8s/migrate-legacy-job.yml`](k8s/migrate-legacy-job.yml) | run for each data load                                                                               |
+| [`k8s/ingress.yml`](k8s/ingress.yml)                       | **never** before the cutover: it is named `cestaky-ingress` and would replace the old app's          |
 
 ## Before you start
 
@@ -125,7 +125,10 @@ microk8s kubectl apply -f mongo8-rs-init.yml
 microk8s kubectl wait --for=condition=complete job/mongo8-rs-init --timeout=300s
 microk8s kubectl logs job/mongo8-rs-init        # replica set rs0 initiated … user … created
 
-microk8s kubectl apply -f config.yml
+# config.yml holds the production BASE_URL: apply it with the preview's URL
+sed 's#^  BASE_URL: https://cestaky.instea.co$#  BASE_URL: https://cestaky2.instea.co#' config.yml \
+  | microk8s kubectl apply -f -
+microk8s kubectl get configmap cestaky2-config -o jsonpath='{.data.BASE_URL}{"\n"}'   # https://cestaky2.instea.co
 microk8s kubectl apply -f app.yml
 microk8s kubectl rollout status deployment cestaky2-deployment --timeout=180s
 microk8s kubectl logs deploy/cestaky2-deployment | grep -m1 'Leaves API'   # Leaves API 2.0.0 started (production) …
@@ -281,7 +284,8 @@ The preview sends real emails with the old app's SMTP account:
 Tell `pm@instea.co` and the testers that preview mails exist, and test
 approvals on the testers' own leaves. To send the new-leave mails to
 someone else during the preview, change `APPROVAL_MAIL_RECEIVER` in
-`config.yml`, apply it and run `microk8s kubectl rollout restart
+`config.yml`, apply it with the preview's `BASE_URL` (the `sed … | apply`
+command of [step 3](#3-mongodb-8-and-the-app)) and run `microk8s kubectl rollout restart
 deployment/cestaky2-deployment`.
 
 ## Remove the preview
@@ -313,9 +317,11 @@ status`, `/health-check`, port-forward for step 11). Secrets stay.
   [Refresh the data](#refresh-the-data)), then restore the final dump.
 - **Step 9**: the real run is `MIGRATE_MODE=replace` (the target holds the
   preview data; `migrate` would refuse with exit code `2`).
-- **Step 12**: also set `BASE_URL: https://cestaky.instea.co` in
-  [`k8s/config.yml`](k8s/config.yml) (merged before the window), apply it
-  and `rollout restart` the Deployment, then apply `ingress.yml`.
+- **Step 12**: first apply [`k8s/config.yml`](k8s/config.yml) as it is
+  (it holds `BASE_URL: https://cestaky.instea.co`), check it with
+  `microk8s kubectl get configmap cestaky2-config -o
+jsonpath='{.data.BASE_URL}'` and `rollout restart` the Deployment, then
+  apply `ingress.yml`.
 - **Step 14**: also delete `cestaky2-ingress` (or keep
   `cestaky2.instea.co` as an alias until users moved), and remove its
   nginx site and OAuth origin when done.

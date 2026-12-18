@@ -264,7 +264,7 @@ describe('config.yml', () => {
     expect(Object.keys(config.data).sort()).toEqual([...CONFIG_KEYS].sort());
     expect(config.data).toMatchObject({
       NODE_ENV: 'production',
-      BASE_URL: 'https://cestaky2.instea.co',
+      BASE_URL: 'https://cestaky.instea.co',
       HOSTED_DOMAIN: 'instea.co',
       GOOGLE_CLIENT_ID:
         '914978031481-bk8e8bj1ur0vhq4qlh7n7875drin9r0e.apps.googleusercontent.com',
