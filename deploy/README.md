@@ -422,13 +422,12 @@ database (restore a backup for that, see
 
 ### First release and repository settings
 
-- **First release.** `release-as: 2.0.0` in `release-please-config.json`
-  forces the first release of the rewrite to `2.0.0` (the old app was
-  `0.1.0`). **Remove that line in the first PR after `v2.0.0` is
-  released**, otherwise every later release PR is pinned to `2.0.0`
-  again. `bootstrap-sha` (the last commit of the old app) makes
-  the first changelog start at the rewrite; it is ignored once a release
-  exists and may be removed together with `release-as`.
+- **First release.** `v2.0.0` (the old app was `0.1.0`) was tagged and
+  released by hand on `master` (the release-please PR could not be opened
+  without an approved token); the image is the `:2.0.0` built by
+  `preview-image` from the merged `rewrite` head. Afterwards the manifest
+  was set to `2.0.0` and `release-as` / `bootstrap-sha` were removed, so
+  release-please continues from `v2.0.0`.
 - **Repository settings** (GitHub → Settings):
   - Actions → General → "Allow GitHub Actions to create and approve pull
     requests" must be on, or release-please cannot open the release PR. The

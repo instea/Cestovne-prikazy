@@ -587,8 +587,6 @@ Also:
   `/opt/instea/backup/mongo/dumps/mongo3/`, and
   `/opt/instea/backup/cestaky2-migration/*` (reports contain emails);
 - remove `http://localhost:10082` from the Google OAuth client's origins;
-- remove `release-as: 2.0.0` from `release-please-config.json`
-  ([`README.md` › First release](README.md#first-release-and-repository-settings));
 - move auto-deploy to `latest`
   ([`README.md` › At the cutover](README.md#at-the-cutover)): set the
   repository variable `PUSH_LATEST=true`, merge a PR that changes the image
