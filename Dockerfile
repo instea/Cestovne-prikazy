@@ -3,7 +3,7 @@
 # NestJS serves both on port 4100. No environment-specific build args: the
 # SPA reads its Google settings from GET /api/auth/config at runtime.
 
-FROM node:24-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 AS deps
+FROM node:24-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 AS deps
 ENV PNPM_HOME=/pnpm \
     PATH=/pnpm:$PATH \
     COREPACK_ENABLE_DOWNLOAD_PROMPT=0 \
@@ -29,7 +29,7 @@ RUN pnpm -r build
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     pnpm deploy --filter @leaves/api --prod --legacy /out
 
-FROM node:24-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 AS runtime
+FROM node:24-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 AS runtime
 ARG APP_VERSION=0.0.0-dev
 ENV NODE_ENV=production \
     APP_VERSION=$APP_VERSION \
