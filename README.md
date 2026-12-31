@@ -266,14 +266,13 @@ required checks are listed in
 
 - Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/)
   (`feat: …`, `fix: …`, `docs: …`, `chore: …`; `!` or a `BREAKING CHANGE:`
-  footer for breaking changes). Husky runs commitlint on `commit-msg` and
-  lint-staged (ESLint and Prettier on staged files) on `pre-commit`; they
-  are installed by `pnpm install` (NFR-10). Body lines are limited to 100
-  characters.
+  footer for breaking changes).
+- There are no git hooks; CI runs ESLint and Prettier on the whole
+  repository (job `lint`). Run `pnpm lint` and `pnpm format` before pushing.
 - Pull requests to `master` are squash-merged; the PR title becomes the
-  commit, so CI checks the title too (NFR-11): check `commitlint` in
+  commit, so CI checks the title (NFR-11): check `commitlint` in
   `.github/workflows/pr-title.yml` runs `amannn/action-semantic-pull-request`
-  with the Conventional Commits types (not the commitlint CLI).
+  with the Conventional Commits types.
 - release-please derives the version and `CHANGELOG.md` from these commits
   and opens a release PR; merging it tags `vX.Y.Z`. Every green `master`
   build pushes an image that Keel deploys (NFR-11). Details:
