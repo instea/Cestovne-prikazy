@@ -84,6 +84,51 @@ export interface LeaveSummaryDto {
   years: LeaveSummaryYearDto[];
 }
 
+/** TB-01: one month; `byType` is empty for a month without approved leaves. */
+export interface LeaveMonthDto {
+  /** 1–12. */
+  month: number;
+  /** Working days of the month × 8 h. */
+  fundHours: number;
+  byType: LeaveSummaryTypeDto[];
+}
+
+/** TB-01 `GET /api/leaves/months?year=`: always 12 months, ascending. */
+export interface LeaveMonthsDto {
+  year: number;
+  months: LeaveMonthDto[];
+}
+
+/** TB-02: logged and leave hours of one period against its fund. */
+export interface TimeBalanceLineDto {
+  start: IsoDate;
+  end: IsoDate;
+  fundHours: number;
+  /** Toggl hours, rounded to 0.1. */
+  workedHours: number;
+  leaveHours: number;
+  /** `workedHours + leaveHours - fundHours`; negative = hours missing. */
+  balanceHours: number;
+  /** Leave that covers a negative balance, rounded up to half days. */
+  vacationDaysNeeded: number;
+}
+
+/**
+ * TB-02: `NOT_EMPLOYEE` = no employee record in the SSO directory (e.g. a
+ * contractor), `NO_TOGGL` = an employee without Toggl ids there.
+ */
+export type TimeBalanceStatus = 'OK' | 'NOT_EMPLOYEE' | 'NO_TOGGL';
+
+/** TB-02 `GET /api/time-balance`; the lines are `null` unless `OK`. */
+export interface TimeBalanceDto {
+  status: TimeBalanceStatus;
+  lastMonth: TimeBalanceLineDto | null;
+  /** Current month up to today; also `null` on its last day. */
+  currentToDate: TimeBalanceLineDto | null;
+  /** Whole current month as if no more hours were logged. */
+  currentMonth: TimeBalanceLineDto | null;
+}
+
 /** AUTH-01 / AUTH-02 session response (login and refresh). */
 export interface SessionDto {
   accessToken: string;

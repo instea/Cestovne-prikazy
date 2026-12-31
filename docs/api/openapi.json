@@ -26,7 +26,7 @@
     },
     {
       "name": "summary",
-      "description": "The caller's leave summary (SUM-01)."
+      "description": "The caller's leave summary and time balance (SUM-01, TB-*)."
     },
     {
       "name": "audit",
@@ -1860,6 +1860,151 @@
         ]
       }
     },
+    "/api/leaves/months": {
+      "get": {
+        "description": "Working-time fund and work days of the caller's approved leaves per type for each month of `year`.\n\n**Error codes**:\n\n- `VALIDATION_FAILED` (400)\n- `AUTH_REQUIRED` (401)\n- `ACCESS_TOKEN_INVALID` (401)\n- `ACCESS_TOKEN_EXPIRED` (401)\n- `USER_DEACTIVATED` (401)\n- `PAYLOAD_TOO_LARGE` (403)\n- `INTERNAL_ERROR` (500)",
+        "operationId": "LeavesController_months",
+        "parameters": [
+          {
+            "name": "year",
+            "required": true,
+            "in": "query",
+            "description": "Calendar year.",
+            "schema": {
+              "minimum": 2000,
+              "maximum": 2100,
+              "example": 2026,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The 12 months.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeaveMonthsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "VALIDATION_FAILED": {
+                    "summary": "VALIDATION_FAILED",
+                    "value": {
+                      "statusCode": 400,
+                      "code": "VALIDATION_FAILED",
+                      "message": "property foo should not exist"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`AUTH_REQUIRED`, `ACCESS_TOKEN_INVALID`, `ACCESS_TOKEN_EXPIRED`, `USER_DEACTIVATED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "AUTH_REQUIRED": {
+                    "summary": "AUTH_REQUIRED",
+                    "value": {
+                      "statusCode": 401,
+                      "code": "AUTH_REQUIRED",
+                      "message": "Authentication required"
+                    }
+                  },
+                  "ACCESS_TOKEN_INVALID": {
+                    "summary": "ACCESS_TOKEN_INVALID",
+                    "value": {
+                      "statusCode": 401,
+                      "code": "ACCESS_TOKEN_INVALID",
+                      "message": "Access token is invalid"
+                    }
+                  },
+                  "ACCESS_TOKEN_EXPIRED": {
+                    "summary": "ACCESS_TOKEN_EXPIRED",
+                    "value": {
+                      "statusCode": 401,
+                      "code": "ACCESS_TOKEN_EXPIRED",
+                      "message": "Access token has expired"
+                    }
+                  },
+                  "USER_DEACTIVATED": {
+                    "summary": "USER_DEACTIVATED",
+                    "value": {
+                      "statusCode": 401,
+                      "code": "USER_DEACTIVATED",
+                      "message": "User account is deactivated"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`PAYLOAD_TOO_LARGE`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "PAYLOAD_TOO_LARGE": {
+                    "summary": "PAYLOAD_TOO_LARGE",
+                    "value": {
+                      "statusCode": 403,
+                      "code": "PAYLOAD_TOO_LARGE",
+                      "message": "Request body is too large"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "INTERNAL_ERROR": {
+                    "summary": "INTERNAL_ERROR",
+                    "value": {
+                      "statusCode": 500,
+                      "code": "INTERNAL_ERROR",
+                      "message": "Internal server error"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Own leaves per month",
+        "tags": [
+          "summary"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/leaves/summary": {
       "get": {
         "description": "Work days of the caller's approved leaves per year (descending) and type.\n\n**Error codes**:\n\n- `VALIDATION_FAILED` (400)\n- `AUTH_REQUIRED` (401)\n- `ACCESS_TOKEN_INVALID` (401)\n- `ACCESS_TOKEN_EXPIRED` (401)\n- `USER_DEACTIVATED` (401)\n- `PAYLOAD_TOO_LARGE` (403)\n- `INTERNAL_ERROR` (500)",
@@ -2484,6 +2629,166 @@
         "summary": "Reject a leave",
         "tags": [
           "leaves"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/time-balance": {
+      "get": {
+        "description": "The caller's Toggl hours and approved leaves against the working-time fund, for last month and the current month. Reads SSO and Toggl live, so it can take several seconds.\n\n**Error codes**:\n\n- `VALIDATION_FAILED` (400)\n- `AUTH_REQUIRED` (401)\n- `ACCESS_TOKEN_INVALID` (401)\n- `ACCESS_TOKEN_EXPIRED` (401)\n- `USER_DEACTIVATED` (401)\n- `PAYLOAD_TOO_LARGE` (403)\n- `INTERNAL_ERROR` (500)\n- `SSO_UNAVAILABLE` (503)\n- `TOGGL_UNAVAILABLE` (503)",
+        "operationId": "TimeBalanceController_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The balance.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimeBalanceDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "VALIDATION_FAILED": {
+                    "summary": "VALIDATION_FAILED",
+                    "value": {
+                      "statusCode": 400,
+                      "code": "VALIDATION_FAILED",
+                      "message": "property foo should not exist"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`AUTH_REQUIRED`, `ACCESS_TOKEN_INVALID`, `ACCESS_TOKEN_EXPIRED`, `USER_DEACTIVATED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "AUTH_REQUIRED": {
+                    "summary": "AUTH_REQUIRED",
+                    "value": {
+                      "statusCode": 401,
+                      "code": "AUTH_REQUIRED",
+                      "message": "Authentication required"
+                    }
+                  },
+                  "ACCESS_TOKEN_INVALID": {
+                    "summary": "ACCESS_TOKEN_INVALID",
+                    "value": {
+                      "statusCode": 401,
+                      "code": "ACCESS_TOKEN_INVALID",
+                      "message": "Access token is invalid"
+                    }
+                  },
+                  "ACCESS_TOKEN_EXPIRED": {
+                    "summary": "ACCESS_TOKEN_EXPIRED",
+                    "value": {
+                      "statusCode": 401,
+                      "code": "ACCESS_TOKEN_EXPIRED",
+                      "message": "Access token has expired"
+                    }
+                  },
+                  "USER_DEACTIVATED": {
+                    "summary": "USER_DEACTIVATED",
+                    "value": {
+                      "statusCode": 401,
+                      "code": "USER_DEACTIVATED",
+                      "message": "User account is deactivated"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`PAYLOAD_TOO_LARGE`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "PAYLOAD_TOO_LARGE": {
+                    "summary": "PAYLOAD_TOO_LARGE",
+                    "value": {
+                      "statusCode": 403,
+                      "code": "PAYLOAD_TOO_LARGE",
+                      "message": "Request body is too large"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "INTERNAL_ERROR": {
+                    "summary": "INTERNAL_ERROR",
+                    "value": {
+                      "statusCode": 500,
+                      "code": "INTERNAL_ERROR",
+                      "message": "Internal server error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`SSO_UNAVAILABLE`, `TOGGL_UNAVAILABLE`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "SSO_UNAVAILABLE": {
+                    "summary": "SSO_UNAVAILABLE",
+                    "value": {
+                      "statusCode": 503,
+                      "code": "SSO_UNAVAILABLE",
+                      "message": "The SSO directory is not reachable"
+                    }
+                  },
+                  "TOGGL_UNAVAILABLE": {
+                    "summary": "TOGGL_UNAVAILABLE",
+                    "value": {
+                      "statusCode": 503,
+                      "code": "TOGGL_UNAVAILABLE",
+                      "message": "Toggl is not reachable"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Own time balance",
+        "tags": [
+          "summary"
         ],
         "security": [
           {
@@ -3779,7 +4084,8 @@
               "USER_ALREADY_ANONYMIZED",
               "CONFIRM_EMAIL_MISMATCH",
               "SSO_EMPLOYEE_ACTIVE",
-              "SSO_UNAVAILABLE"
+              "SSO_UNAVAILABLE",
+              "TOGGL_UNAVAILABLE"
             ],
             "description": "Machine-readable error code (shared `ErrorCode`)."
           },
@@ -4036,6 +4342,52 @@
         ],
         "additionalProperties": false
       },
+      "LeaveMonthDto": {
+        "type": "object",
+        "description": "One month; `byType` is empty without approved leaves.",
+        "properties": {
+          "month": {
+            "type": "integer",
+            "description": "1-12."
+          },
+          "fundHours": {
+            "type": "number",
+            "description": "Working days of the month × 8 h."
+          },
+          "byType": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LeaveSummaryTypeDto"
+            }
+          }
+        },
+        "required": [
+          "month",
+          "fundHours",
+          "byType"
+        ],
+        "additionalProperties": false
+      },
+      "LeaveMonthsDto": {
+        "type": "object",
+        "description": "The caller's approved leaves per month of one year (TB-01).",
+        "properties": {
+          "year": {
+            "type": "integer"
+          },
+          "months": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LeaveMonthDto"
+            }
+          }
+        },
+        "required": [
+          "year",
+          "months"
+        ],
+        "additionalProperties": false
+      },
       "LeaveState": {
         "type": "string",
         "enum": [
@@ -4128,6 +4480,103 @@
           "accessToken",
           "accessTokenExpiresAt",
           "user"
+        ],
+        "additionalProperties": false
+      },
+      "TimeBalanceDto": {
+        "type": "object",
+        "description": "The caller's time balance (TB-02); lines are null unless `status` is OK.",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "OK",
+              "NOT_EMPLOYEE",
+              "NO_TOGGL"
+            ]
+          },
+          "lastMonth": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/TimeBalanceLineDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "currentToDate": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/TimeBalanceLineDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "currentMonth": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/TimeBalanceLineDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "status",
+          "lastMonth",
+          "currentToDate",
+          "currentMonth"
+        ],
+        "additionalProperties": false
+      },
+      "TimeBalanceLineDto": {
+        "type": "object",
+        "description": "Logged and leave hours of one period against its working-time fund.",
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-01"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-01"
+          },
+          "fundHours": {
+            "type": "number",
+            "description": "Working days × 8 h (public holidays excluded)."
+          },
+          "workedHours": {
+            "type": "number",
+            "description": "Toggl hours, rounded to 0.1."
+          },
+          "leaveHours": {
+            "type": "number",
+            "description": "Approved leaves: 8 h a working day, 4 h a half-day."
+          },
+          "balanceHours": {
+            "type": "number",
+            "description": "workedHours + leaveHours - fundHours."
+          },
+          "vacationDaysNeeded": {
+            "type": "number",
+            "description": "Leave covering a negative balance, rounded up to half days."
+          }
+        },
+        "required": [
+          "start",
+          "end",
+          "fundHours",
+          "workedHours",
+          "leaveHours",
+          "balanceHours",
+          "vacationDaysNeeded"
         ],
         "additionalProperties": false
       },

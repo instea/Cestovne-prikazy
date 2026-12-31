@@ -222,6 +222,20 @@ export const PERMISSIONS: Readonly<Record<RouteKey, PermissionRow>> = {
   },
   'GET /api/leaves/summary': { access: 'user', expect: sessionUser() },
   'HEAD /api/leaves/summary': { access: 'user', expect: sessionUser() },
+  // TB-01.
+  'GET /api/leaves/months': {
+    access: 'user',
+    path: '/api/leaves/months?year=2026',
+    expect: sessionUser(),
+  },
+  'HEAD /api/leaves/months': {
+    access: 'user',
+    path: '/api/leaves/months?year=2026',
+    expect: sessionUser(),
+  },
+  // TB-02: the matrix users are not in the SSO fake → 200 NOT_EMPLOYEE.
+  'GET /api/time-balance': { access: 'user', expect: sessionUser() },
+  'HEAD /api/time-balance': { access: 'user', expect: sessionUser() },
   // LV-03: own leave in any state (states: test/leaves/delete-leave.int-spec.ts)
   // or any leave as admin.
   'DELETE /api/leaves/:id': {

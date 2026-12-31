@@ -7,7 +7,7 @@ import { Leave, LeaveSchema } from './leave.schema';
 import { LeavesController } from './leaves.controller';
 import { LeavesService } from './leaves.service';
 
-/** DATA-02 Leave model; LV-01 create, LST-01 list, SUM-01 summary. */
+/** DATA-02 Leave model; LV-01 create, LST-01 list, SUM-01 summary, TB-01 months. */
 @Module({
   imports: [
     MongooseModule.forFeature([{ name: Leave.name, schema: LeaveSchema }]),
@@ -17,6 +17,6 @@ import { LeavesService } from './leaves.service';
   ],
   controllers: [LeavesController],
   providers: [LeavesService],
-  exports: [MongooseModule],
+  exports: [MongooseModule, LeavesService],
 })
 export class LeavesModule {}

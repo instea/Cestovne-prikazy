@@ -87,4 +87,5 @@ export const ERROR_EXAMPLE_MESSAGES: Readonly<Record<ErrorCode, string>> = {
   CONFIRM_EMAIL_MISMATCH: 'confirmEmail does not match the user email',
   SSO_EMPLOYEE_ACTIVE: 'The SSO directory still lists this user',
   SSO_UNAVAILABLE: 'The SSO directory is not reachable',
+  TOGGL_UNAVAILABLE: 'Toggl is not reachable',
 };

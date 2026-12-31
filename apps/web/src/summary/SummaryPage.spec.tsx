@@ -1,6 +1,6 @@
 import type { LeaveSummaryDto } from '@leaves/shared/dto';
 import { LeaveType } from '@leaves/shared/leaves';
-import { act, screen, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { delay, http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
@@ -14,7 +14,8 @@ const summaryApi = (summary: () => LeaveSummaryDto) =>
 
 /** Per year section: heading and table rows (or the empty-year text). */
 function sections() {
-  return screen.getAllByRole('region').map((section) => {
+  // Only the year sections: TB-01 / TB-02 have their own regions and tests.
+  return screen.getAllByRole('region', { name: /^\d{4}$/ }).map((section) => {
     const year = within(section).getByRole('heading').textContent;
     const table = within(section).queryByRole('table');
     return {
@@ -67,7 +68,9 @@ describe('/summary (SUM-01)', () => {
       { year: '2024', rows: 'No approved leaves in this year.' },
       { year: '2023', rows: [['Doctor visit', '0']] },
     ]);
-    const headers = within(screen.getAllByRole('table')[0]!)
+    const headers = within(
+      within(screen.getByRole('region', { name: '2025' })).getByRole('table'),
+    )
       .getAllByRole('columnheader')
       .map((h) => h.textContent);
     expect(headers).toEqual(['Type', 'Work days']);
@@ -114,6 +117,7 @@ describe('/summary (SUM-01)', () => {
     );
     renderApp('/summary');
     await screen.findByRole('heading', { name: 'Leave summary' });
+    await waitFor(() => expect(screen.getAllByRole('status')).toHaveLength(1));
     expect(screen.getByRole('status')).toHaveTextContent('Loading…');
     await screen.findByText('You have no approved leaves yet.');
   });

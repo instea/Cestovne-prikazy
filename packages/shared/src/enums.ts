@@ -48,6 +48,8 @@ export const ErrorCode = {
   CONFIRM_EMAIL_MISMATCH: 'CONFIRM_EMAIL_MISMATCH',
   SSO_EMPLOYEE_ACTIVE: 'SSO_EMPLOYEE_ACTIVE',
   SSO_UNAVAILABLE: 'SSO_UNAVAILABLE',
+  // TB-02: the Toggl hours cannot be read (503).
+  TOGGL_UNAVAILABLE: 'TOGGL_UNAVAILABLE',
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

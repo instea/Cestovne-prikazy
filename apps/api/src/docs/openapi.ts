@@ -53,7 +53,7 @@ export const TAGS = [
   ['auth', 'Google sign-in, session refresh and logout (AUTH-01..05).'],
   ['users', 'User administration and own profile (USR-01..04).'],
   ['leaves', 'Create, list, delete, approve and reject leaves.'],
-  ['summary', "The caller's leave summary (SUM-01)."],
+  ['summary', "The caller's leave summary and time balance (SUM-01, TB-*)."],
   ['audit', 'Audit log (NFR-06), admins only.'],
   ['gdpr', 'GDPR export and erasure of one user (NFR-07, NFR-08).'],
   [

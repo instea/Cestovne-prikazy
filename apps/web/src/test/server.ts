@@ -17,6 +17,21 @@ export const defaultHandlers = [
   http.post('*/api/auth/logout', () => new HttpResponse(null, { status: 204 })),
   http.get('*/api/leaves', () => HttpResponse.json([])),
   http.get('*/api/leaves/summary', () => HttpResponse.json({ years: [] })),
+  http.get('*/api/leaves/months', ({ request }) =>
+    HttpResponse.json({
+      year: Number(new URL(request.url).searchParams.get('year')),
+      months: [],
+    }),
+  ),
+  // Not an employee: the section is hidden.
+  http.get('*/api/time-balance', () =>
+    HttpResponse.json({
+      status: 'NOT_EMPLOYEE',
+      lastMonth: null,
+      currentToDate: null,
+      currentMonth: null,
+    }),
+  ),
 ];
 
 export const server = setupServer(...defaultHandlers);
