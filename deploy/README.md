@@ -371,19 +371,37 @@ deploy.
 
 ### Deploy a version
 
-GitHub → Actions → **Deploy** → Run workflow, from branch `master`, with
-`version` set to an image tag: `sha-<7 char sha>` of a commit on `master`
-whose CI run pushed the image (job `release / image`), or a release `X.Y.Z`.
+GitHub → Actions → **Deploy** → Run workflow:
+
+| Field             | Default      | Meaning                                                                          |
+| ----------------- | ------------ | -------------------------------------------------------------------------------- |
+| Use workflow from | `master`     | Branch to release (its latest commit). The branch must contain `deploy.yml`.     |
+| Image tag         | `production` | Tag to point at the image. Only `production` is rolled out by Keel.              |
+| Version bump      | `none`       | `patch`, `minor` or `major` raises the version first. Only possible on `master`. |
+
 Or with the GitHub CLI:
 
 ```sh
-gh workflow run deploy.yml --ref master -f version=sha-<7 char sha>
+gh workflow run deploy.yml                                        # master → production
+gh workflow run deploy.yml -f bump=minor                          # the same with a new version
+gh workflow run deploy.yml --ref my-branch -f tag=test            # a branch → :test
 ```
 
-[`deploy.yml`](../.github/workflows/deploy.yml) checks that the image
-exists and points `:production` at it; Keel then rolls it out. The workflow
-does not see the cluster: green means the tag was moved, not that the
-rollout succeeded. Watch the rollout:
+What [`deploy.yml`](../.github/workflows/deploy.yml) does:
+
+- For `production`, every CI gate must have passed on that commit. A branch
+  other than `master` therefore needs an open PR. Other tags skip this check.
+- It uses the image `sha-<7>` that CI pushed for the commit, or builds it.
+- With a bump, it commits the new version to `master`, creates the git tag
+  and GitHub release `vX.Y.Z` and also pushes `:X.Y.Z` and `:X.Y`.
+  release-please continues from that version; its `CHANGELOG.md` does not
+  list the changes of such a release (they are in the GitHub release). The
+  bump commit starts no CI run. If `master` gets branch protection, GitHub
+  Actions needs a bypass, or the bump fails.
+- `latest`, versions and `sha-…` are refused as the image tag.
+
+The workflow does not see the cluster: green means the tag was moved, not
+that the rollout succeeded. Watch the rollout:
 
 ```sh
 microk8s kubectl -n keel logs deploy/keel --since=15m | grep -i cestaky2
@@ -394,8 +412,9 @@ microk8s kubectl get pods -l app=cestaky2 -o wide
 **Switching from `:2.0.0`** (once): run Deploy first, so that
 `:production` exists, then `microk8s kubectl apply -f app.yml`.
 
-The runs are listed under the GitHub environment `production`. To require
-an approval, add reviewers there (Settings → Environments).
+The runs are listed under a GitHub environment named after the tag. To
+require an approval, add reviewers to `production` (Settings →
+Environments).
 
 ### Image tags before the cutover
 
@@ -436,9 +455,10 @@ The workflow Deploy then has no effect.
 
 ### Rollback
 
-Run [Deploy](#deploy-a-version) with the earlier version. If GitHub or
-Keel is not available, pin the Deployment on the host (Keel `match-tag`
-keeps it there until the Deployment points at `production` again):
+Revert the change on `master` and run [Deploy](#deploy-a-version). To go
+back at once, pin the Deployment on the host to an earlier image (Keel
+`match-tag` keeps it there until the Deployment points at `production`
+again):
 
 ```sh
 microk8s kubectl set image deployment/cestaky2-deployment \
@@ -446,8 +466,8 @@ microk8s kubectl set image deployment/cestaky2-deployment \
 microk8s kubectl rollout status deployment cestaky2-deployment
 ```
 
-After pinning, run Deploy with the version you want, then apply `app.yml`
-again to return to `:production`. A rollback of the app does not roll back the
+After pinning, deploy a fixed build, then apply `app.yml` again to return
+to `:production`. A rollback of the app does not roll back the
 database (restore a backup for that, see
 [Restore](#restore)).
 
@@ -685,7 +705,7 @@ microk8s kubectl exec -it mongo8-sfset-0 -c mongo8 -- sh -c \
 | `.github/workflows/e2e.yml`      | called by `ci.yml`, manual                               | Playwright E2E against the production image (TST-03).                                                                                   |
 | `.github/workflows/security.yml` | called by `ci.yml`, weekly (Monday 06:00 UTC), manual    | `audit`, `dependency-review` (PR only), `image-scan` (NFR-04).                                                                          |
 | `.github/workflows/release.yml`  | called by `ci.yml` only                                  | release-please, image build and push.                                                                                                   |
-| `.github/workflows/deploy.yml`   | manual, from `master`                                    | Points `:production` at an existing image, see [Deploy a version](#deploy-a-version).                                                   |
+| `.github/workflows/deploy.yml`   | manual                                                   | Releases a branch to an image tag, optional version bump, see [Deploy a version](#deploy-a-version).                                    |
 | `.github/workflows/pr-title.yml` | PR to `master` opened, edited, synchronized, reopened    | `commitlint`: the PR title is a Conventional Commit (NFR-11). Separate so a title edit re-runs only this check, not the whole pipeline. |
 | `.github/workflows/parity.yml`   | PR to `master` touching attendance-related paths, manual | MIG-03 old vs new parity. Path-filtered, so **not** a required check (a required check that does not run stays pending).                |
 
@@ -697,7 +717,7 @@ that installs dependencies (in `ci.yml`, `e2e.yml`, `security.yml` and
 `audit`), Node from `engines.node` (`node-version-file: package.json`) and
 the pnpm store cache of `actions/setup-node`. `pr-title.yml` (one action on
 the PR title), `release.yml` (release-please and a Docker build) and
-`deploy.yml` (moves an image tag) install neither Node nor dependencies.
+`deploy.yml` (Docker build and image tag) install neither Node nor dependencies.
 
 Jobs and their check names (as GitHub shows them; a job of a called
 workflow is shown as `<caller job> / <called job>`):
@@ -836,7 +856,7 @@ show the named check red and the merge button blocked.
 - [ ] PR from a fork → checks run, no secrets, no image push.
 - [ ] Green PR merged → `release` runs, image `sha-<7>` in the registry,
       release-please release PR updated.
-- [ ] Deploy run with that `sha-<7>` → `production` moved, Keel rolls out.
+- [ ] Deploy run from `master` → `production` moved, Keel rolls out.
 - [ ] Second push to `master` → no release or tag deleted.
 - [ ] Re-run of a superseded `master` run → its `sha-<7>` tag is pushed,
       `latest` is unchanged (notice in the job log).

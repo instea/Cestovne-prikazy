@@ -1,26 +1,37 @@
-# Manual production deploy (and rollback): points
-# registry.instea.co/cestovne-prikazy:production at an image that release.yml
-# already pushed. Keel sees the new digest and rolls out cestaky2-deployment
-# (deploy/k8s/app.yml), so GitHub needs no access to the cluster. Nothing is
-# built here. How to use it: deploy/README.md, "Deploy a version".
+# Manual deploy (and version bump). Takes the branch picked in "Use workflow
+# from", builds its image unless CI already pushed it, and points
+# registry.instea.co/cestovne-prikazy:<tag> at it. Keel rolls `production`
+# out to cestaky2-deployment (deploy/k8s/app.yml), so GitHub needs no access
+# to the cluster. How to use it: deploy/README.md, "Deploy a version".
 name: Deploy
 
-run-name: Deploy ${{ inputs.version }}
+run-name: 'Deploy ${{ github.ref_name }} to ${{ inputs.tag }} (bump: ${{ inputs.bump }})'
 
 on:
   workflow_dispatch:
     inputs:
-      version:
-        description: Image tag to deploy, sha-<7 char sha> or X.Y.Z (2.0.0 or later)
+      tag:
+        description: Image tag to release to
         required: true
+        default: production
         type: string
+      bump:
+        description: Version bump (master only)
+        required: true
+        default: none
+        type: choice
+        options:
+          - none
+          - patch
+          - minor
+          - major
 
 permissions:
   contents: read
 
 # Deploys run one after another, never in parallel.
 concurrency:
-  group: deploy-production
+  group: deploy
   cancel-in-progress: false
 
 jobs:
@@ -28,27 +39,98 @@ jobs:
     name: deploy
     if: github.repository == 'instea/Cestovne-prikazy'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    # Deployment history in GitHub; required reviewers can be added in the
-    # settings of this environment.
-    environment: production
+    timeout-minutes: 30
+    permissions:
+      contents: write # bump: commit, git tag and GitHub release
+      checks: read
+    # Deployment history per tag; required reviewers for `production` can be
+    # added in the settings of that environment.
+    environment: ${{ inputs.tag }}
     env:
       IMAGE: registry.instea.co/cestovne-prikazy
-      VERSION: ${{ inputs.version }}
+      TAG: ${{ inputs.tag }}
+      BUMP: ${{ inputs.bump }}
+      GH_TOKEN: ${{ github.token }}
     steps:
-      # `latest` and 0.x are refused: they are (or were) the old app, which
-      # cannot run in cestaky2-deployment.
-      - name: Check the input
+      # `latest` may still be run by the old app, which cannot run this image;
+      # version and sha- tags always name one build.
+      - name: Check the inputs
         run: |
           set -euo pipefail
-          if [ "$GITHUB_REF" != "refs/heads/master" ]; then
-            echo "::error::Run this workflow from master, not $GITHUB_REF_NAME."
+          if [ "$GITHUB_REF_TYPE" != "branch" ]; then
+            echo "::error::Pick a branch, not a tag."
             exit 1
           fi
-          if ! [[ "$VERSION" =~ ^(sha-[0-9a-f]{7}|([2-9]|[1-9][0-9]+)\.[0-9]+\.[0-9]+)$ ]]; then
-            echo "::error::Version must be sha-<7 char sha> or X.Y.Z (2.0.0 or later)."
+          if ! [[ "$TAG" =~ ^[a-z][a-z0-9-]{0,62}$ ]] || [[ "$TAG" == latest || "$TAG" == sha-* ]]; then
+            echo "::error::Tag must be a name such as production (a-z, 0-9, -), not latest, sha-* or a version."
             exit 1
           fi
+          if [ "$BUMP" != "none" ] && [ "$GITHUB_REF_NAME" != "master" ]; then
+            echo "::error::A version bump is only possible from master."
+            exit 1
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # The merge gates of ci.yml, on this commit. A bump commit of this
+      # workflow has no CI run of its own (pushed with GITHUB_TOKEN) and
+      # changes only the version, so the commit before it counts.
+      - name: Check that CI passed (production only)
+        if: inputs.tag == 'production'
+        run: |
+          set -euo pipefail
+          commit="$GITHUB_SHA"
+          while [[ "$(git log -1 --format=%s "$commit")" == "chore(release): v"* ]] &&
+            [ "$(git diff --name-only "$commit~1" "$commit" | xargs)" = ".release-please-manifest.json package.json" ]; do
+            commit="$(git rev-parse "$commit~1")"
+          done
+          runs="$(gh api --paginate \
+            "repos/$GITHUB_REPOSITORY/commits/$commit/check-runs?per_page=100" \
+            --jq '.check_runs[] | select(.app.slug == "github-actions") | [.started_at, .name, .conclusion // .status] | @tsv' \
+            | sort)"
+          failed=0
+          for check in lint typecheck unit integration "e2e / e2e" openapi \
+            "security / audit" "security / image-scan"; do
+            result="$(awk -F '\t' -v name="$check" '$2 == name { r = $3 } END { print r }' <<< "$runs")"
+            if [ "$result" != "success" ]; then
+              echo "::error::Check '$check' of ${commit::7}: ${result:-not run}."
+              failed=1
+            fi
+          done
+          exit "$failed"
+
+      # Commits locally; pushed only after the image was built.
+      - name: Bump the version
+        if: inputs.bump != 'none'
+        run: |
+          set -euo pipefail
+          # shellcheck disable=SC2016 # JavaScript template literals
+          version="$(node -e '
+            const fs = require("fs");
+            const write = (file, json) =>
+              fs.writeFileSync(file, JSON.stringify(json, null, 2) + "\n");
+            const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+            const [major, minor, patch] = pkg.version.split(".").map(Number);
+            pkg.version = {
+              major: `${major + 1}.0.0`,
+              minor: `${major}.${minor + 1}.0`,
+              patch: `${major}.${minor}.${patch + 1}`,
+            }[process.env.BUMP];
+            write("package.json", pkg);
+            write(".release-please-manifest.json", { ".": pkg.version });
+            console.log(pkg.version);
+          ')"
+          if [ -n "$(git ls-remote origin "refs/tags/v$version")" ]; then
+            echo "::error::Git tag v$version already exists."
+            exit 1
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -am "chore(release): v$version"
+          git tag "v$version"
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
@@ -60,17 +142,55 @@ jobs:
           username: ${{ secrets.DOCKER_REGISTRY_USERNAME }}
           password: ${{ secrets.DOCKER_REGISTRY_PASSWORD }}
 
-      - name: Check that the image exists
+      - name: Look for an existing image of this commit
+        id: meta
         run: |
           set -euo pipefail
-          if ! docker buildx imagetools inspect "$IMAGE:$VERSION"; then
-            echo "::error::Cannot read $IMAGE:$VERSION. Did its master run push the image?"
-            exit 1
-          fi
+          sha="$(git rev-parse HEAD)"
+          sha_tag="$IMAGE:sha-${sha::7}"
+          exists=false
+          if docker buildx imagetools inspect "$sha_tag"; then exists=true; fi
+          {
+            echo "version=$(node -p 'require("./package.json").version')"
+            echo "sha_tag=$sha_tag"
+            echo "exists=$exists"
+          } >> "$GITHUB_OUTPUT"
 
-      - name: Move production
+      - name: Build and push
+        if: steps.meta.outputs.exists != 'true'
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: ./Dockerfile
+          push: true
+          build-args: |
+            APP_VERSION=${{ steps.meta.outputs.version }}
+          tags: ${{ steps.meta.outputs.sha_tag }}
+          cache-from: type=gha,scope=e2e-image
+
+      # Fails if master moved meanwhile: then nothing is released, run again.
+      - name: Push the version bump
+        if: inputs.bump != 'none'
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: git push --atomic origin HEAD:refs/heads/master "refs/tags/v$VERSION"
+
+      - name: Move the image tag
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+          SHA_TAG: ${{ steps.meta.outputs.sha_tag }}
         run: |
           set -euo pipefail
-          docker buildx imagetools create --tag "$IMAGE:production" "$IMAGE:$VERSION"
-          echo "\`production\` now points at \`$VERSION\`. Keel rolls it out within about 10 minutes." \
+          tags=(--tag "$IMAGE:$TAG")
+          if [ "$BUMP" != "none" ]; then
+            tags+=(--tag "$IMAGE:$VERSION" --tag "$IMAGE:${VERSION%.*}")
+          fi
+          docker buildx imagetools create "${tags[@]}" "$SHA_TAG"
+          echo "\`$TAG\` now points at \`${SHA_TAG##*:}\` (branch \`$GITHUB_REF_NAME\`, version $VERSION)." \
             >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Create the GitHub release
+        if: inputs.bump != 'none'
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: gh release create "v$VERSION" --verify-tag --generate-notes
