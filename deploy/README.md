@@ -396,7 +396,7 @@ What [`deploy.yml`](../.github/workflows/deploy.yml) does:
   and GitHub release `vX.Y.Z` and also pushes `:X.Y.Z` and `:X.Y`.
   release-please continues from that version; its `CHANGELOG.md` does not
   list the changes of such a release (they are in the GitHub release). The
-  bump commit starts no CI run. If `master` gets branch protection, GitHub
+  bump commit starts no CI run (`[skip ci]`). If `master` gets branch protection, GitHub
   Actions needs a bypass, or the bump fails.
 - `latest`, versions and `sha-…` are refused as the image tag.
 
