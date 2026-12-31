@@ -10,8 +10,8 @@
 # - `:latest` is moved only when the repository variable PUSH_LATEST is
 #   `true`. The old app's Deployment (cestaky-deployment) runs
 #   cestovne-prikazy:latest under Keel, so the variable stays off until the
-#   MIG-04 cutover has removed it (deploy/CUTOVER.md); until then the new
-#   Deployment follows :2.0.0 (deploy/k8s/app.yml).
+#   MIG-04 cutover has removed it (deploy/CUTOVER.md). The new Deployment
+#   follows :production, moved by hand with deploy.yml.
 # Releases and tags are never deleted or recreated. The image has no
 # build-time environment config (only APP_VERSION, OPS-03).
 name: Release

@@ -53,7 +53,8 @@ Manifests are in [`k8s/`](k8s/) (OPS-03):
 | [`k8s/secrets.example.md`](k8s/secrets.example.md)         | Secret names and keys (no values)                                                             |
 
 Images come from `registry.instea.co/cestovne-prikazy` (pull secret
-`instea-registry`), the old app's repository: the rewrite is its version 2. Until the cutover the new Deployment runs `:2.0.0` and `:latest` stays
+`instea-registry`), the old app's repository: the rewrite is its version 2. The new Deployment runs `:production`, moved by hand (see
+[Deploy a version](#deploy-a-version)); until the cutover `:latest` stays
 the old app's `0.1.0` (see [Image tags before the cutover](#image-tags-before-the-cutover)).
 Keel (namespace `keel`) rolls out a new digest of the tag the Deployment
 runs.
@@ -248,6 +249,9 @@ Check the replica set: `rs.status()` shows one member in state `PRIMARY`
 
 ### 4. The app
 
+`app.yml` runs `:production`. On a new registry, run the workflow
+[Deploy](#deploy-a-version) once first so that the tag exists.
+
 ```sh
 microk8s kubectl apply -f config.yml
 microk8s kubectl apply -f app.yml
@@ -270,8 +274,8 @@ step 12): `microk8s kubectl apply -f ingress.yml`. The host nginx forwards
 ### 6. Keel (auto-deploy)
 
 Keel is already installed in the cluster for the old app; these steps are
-for a new cluster or a reinstall. Flow: a green `master` build pushes the
-image → the registry sends a push notification to Keel → Keel rolls out
+for a new cluster or a reinstall. Flow: the workflow
+[Deploy](#deploy-a-version) moves `:production` → the registry sends a push notification to Keel → Keel rolls out
 `cestaky2-deployment` (annotations in [`k8s/app.yml`](k8s/app.yml):
 `keel.sh/policy: force`, `keel.sh/match-tag: 'true'`, `keel.sh/trigger:
 poll`, `keel.sh/pollSchedule: '@every 10m'`). If the webhook gets lost,
@@ -354,14 +358,44 @@ Conventional Commit messages on `master` (NFR-11;
    superseded `master` run (for example after a flaky failure) pushes its
    `sha-<7>` tag but leaves `latest` unchanged, so it cannot roll
    production back. Releases and tags are never deleted or recreated.
-4. Keel sees the new digest of the Deployment's tag (`latest` after the
-   cutover; webhook within seconds, polling within 10 minutes) and rolls
+4. Somebody deploys that image with the workflow **Deploy**, see
+   [Deploy a version](#deploy-a-version). A merge alone deploys nothing.
+5. Keel sees the new digest of the Deployment's tag (`production`; webhook within seconds, polling within 10 minutes) and rolls
    out `cestaky2-deployment`:
    RollingUpdate with `maxSurge: 1`, `maxUnavailable: 0`, so the old pod
    serves until the new one is Ready (readiness probe, see
    [Health check and probes](#health-check-and-probes-ops-01)).
 
-A red CI run on `master` pushes no image, so nothing is deployed.
+A `master` run with a failed gate pushes no image, so there is nothing to
+deploy.
+
+### Deploy a version
+
+GitHub → Actions → **Deploy** → Run workflow, from branch `master`, with
+`version` set to an image tag: `sha-<7 char sha>` of a commit on `master`
+whose CI run pushed the image (job `release / image`), or a release `X.Y.Z`.
+Or with the GitHub CLI:
+
+```sh
+gh workflow run deploy.yml --ref master -f version=sha-<7 char sha>
+```
+
+[`deploy.yml`](../.github/workflows/deploy.yml) checks that the image
+exists and points `:production` at it; Keel then rolls it out. The workflow
+does not see the cluster: green means the tag was moved, not that the
+rollout succeeded. Watch the rollout:
+
+```sh
+microk8s kubectl -n keel logs deploy/keel --since=15m | grep -i cestaky2
+microk8s kubectl rollout status deployment cestaky2-deployment
+microk8s kubectl get pods -l app=cestaky2 -o wide
+```
+
+**Switching from `:2.0.0`** (once): run Deploy first, so that
+`:production` exists, then `microk8s kubectl apply -f app.yml`.
+
+The runs are listed under the GitHub environment `production`. To require
+an approval, add reviewers there (Settings → Environments).
 
 ### Image tags before the cutover
 
@@ -373,8 +407,10 @@ cannot run on its MongoDB 3.6. Until the cutover:
 - **`latest` is never pushed.** Step "Move latest" of `release.yml` runs
   only when the repository variable `PUSH_LATEST` is `true` (GitHub →
   Settings → Secrets and variables → Actions → Variables); it is unset.
-- **The new app runs `:2.0.0`** ([`k8s/app.yml`](k8s/app.yml), same for
-  [`k8s/migrate-legacy-job.yml`](k8s/migrate-legacy-job.yml)).
+- **The new app runs `:production`** ([`k8s/app.yml`](k8s/app.yml)), which
+  the old app never uses. The migration Job
+  ([`k8s/migrate-legacy-job.yml`](k8s/migrate-legacy-job.yml)) runs
+  `:2.0.0`.
 
 #### Preview from the rewrite PR
 
@@ -382,32 +418,27 @@ While the PR from branch `rewrite` to `master` is open, job
 `preview-image` of `ci.yml` runs after every gate of the PR passed: it
 builds the PR head with `APP_VERSION=2.0.0`, pushes
 `cestovne-prikazy:sha-<7>` and moves `cestovne-prikazy:2.0.0` to it (only
-if that commit is still the head of `rewrite`). Keel then rolls `:2.0.0`
-out to `cestaky2-deployment`. Only that branch, from this
+if that commit is still the head of `rewrite`). Only that branch, from this
 repository, pushes; other PRs never push an image. After the merge, the
 release run of release PR `v2.0.0` pushes `:2.0.0` and `:2.0` again from
 `master` (the same code), and later PRs no longer touch `:2.0.0`.
 
 #### At the cutover
 
-[`CUTOVER.md`](CUTOVER.md) step 14, once the old Deployment is stopped: set
-`PUSH_LATEST=true`, and merge a PR that changes the image of `app.yml` to
+Nothing changes for the new app: it stays on `:production`. The old app's
+Rollback manifests are pinned to `cestovne-prikazy:0.1.0`, never `latest`.
+
+Optional, to deploy every merge to `master` automatically instead: once the
+old Deployment is stopped ([`CUTOVER.md`](CUTOVER.md) step 14), set
+`PUSH_LATEST=true` and merge a PR that changes the image of `app.yml` to
 `:latest` (that merge's release run moves `latest`, then apply `app.yml`).
-From then on every merge to `master` is deployed. The old app's Rollback
-manifests are pinned to `cestovne-prikazy:0.1.0`, never `latest`.
-
-Watch a rollout:
-
-```sh
-microk8s kubectl -n keel logs deploy/keel --since=15m | grep -i cestaky2
-microk8s kubectl rollout status deployment cestaky2-deployment
-microk8s kubectl get pods -l app=cestaky2 -o wide
-```
+The workflow Deploy then has no effect.
 
 ### Rollback
 
-Pin the Deployment to an earlier image (Keel `match-tag` keeps it there
-until the Deployment points at `latest` again):
+Run [Deploy](#deploy-a-version) with the earlier version. If GitHub or
+Keel is not available, pin the Deployment on the host (Keel `match-tag`
+keeps it there until the Deployment points at `production` again):
 
 ```sh
 microk8s kubectl set image deployment/cestaky2-deployment \
@@ -415,8 +446,8 @@ microk8s kubectl set image deployment/cestaky2-deployment \
 microk8s kubectl rollout status deployment cestaky2-deployment
 ```
 
-Return to auto-deploy by applying `app.yml` again (its tag) once a
-fixed build is on `master`. A rollback of the app does not roll back the
+After pinning, run Deploy with the version you want, then apply `app.yml`
+again to return to `:production`. A rollback of the app does not roll back the
 database (restore a backup for that, see
 [Restore](#restore)).
 
@@ -637,7 +668,7 @@ microk8s kubectl exec -it mongo8-sfset-0 -c mongo8 -- sh -c \
 | Log `Disconnected from the database -> exiting` (exit 254) | MongoDB restarted or was OOM-killed; the app restarts by itself. Check the `mongo8` logs and `kubectl top pod`.                                                                                                                                          |
 | Pod not Ready, readiness probe 500                         | `/health-check` cannot ping MongoDB; see the two rows above.                                                                                                                                                                                             |
 | `ImagePullBackOff`                                         | Secret `instea-registry` missing or the tag does not exist in `registry.instea.co/cestovne-prikazy`.                                                                                                                                                     |
-| New build not deployed                                     | Keel: `microk8s kubectl -n keel logs deploy/keel`. Was `latest` moved (the release run was the head of `master`, see [Release and rollout](#release-and-rollout))? Is the Deployment pinned to a `sha-` tag?                                             |
+| New build not deployed                                     | Keel: `microk8s kubectl -n keel logs deploy/keel`. Did the workflow Deploy move `production` (see [Deploy a version](#deploy-a-version))? Is the Deployment pinned to a `sha-` tag?                                                                      |
 | `mongod` exits with `Illegal instruction`                  | The CPU has no AVX, see [First-time setup](#1-check-the-host-cpu-avx).                                                                                                                                                                                   |
 | 404 for the whole site through the public URL              | Ingress or host nginx. `microk8s kubectl get ingress cestaky-ingress -o yaml`; controller logs: `microk8s kubectl -n ingress logs -l name=nginx-ingress-microk8s --tail=100`; shell: `microk8s kubectl -n ingress exec -it <controller pod> -- /bin/sh`. |
 | Sign-in fails with "wrong domain" for everyone             | `HOSTED_DOMAIN` in `k8s/config.yml` does not match the Google Workspace domain.                                                                                                                                                                          |
@@ -654,6 +685,7 @@ microk8s kubectl exec -it mongo8-sfset-0 -c mongo8 -- sh -c \
 | `.github/workflows/e2e.yml`      | called by `ci.yml`, manual                               | Playwright E2E against the production image (TST-03).                                                                                   |
 | `.github/workflows/security.yml` | called by `ci.yml`, weekly (Monday 06:00 UTC), manual    | `audit`, `dependency-review` (PR only), `image-scan` (NFR-04).                                                                          |
 | `.github/workflows/release.yml`  | called by `ci.yml` only                                  | release-please, image build and push.                                                                                                   |
+| `.github/workflows/deploy.yml`   | manual, from `master`                                    | Points `:production` at an existing image, see [Deploy a version](#deploy-a-version).                                                   |
 | `.github/workflows/pr-title.yml` | PR to `master` opened, edited, synchronized, reopened    | `commitlint`: the PR title is a Conventional Commit (NFR-11). Separate so a title edit re-runs only this check, not the whole pipeline. |
 | `.github/workflows/parity.yml`   | PR to `master` touching attendance-related paths, manual | MIG-03 old vs new parity. Path-filtered, so **not** a required check (a required check that does not run stays pending).                |
 
@@ -664,8 +696,8 @@ that installs dependencies (in `ci.yml`, `e2e.yml`, `security.yml` and
 `parity.yml`) uses `pnpm install --frozen-lockfile` (`--ignore-scripts` in
 `audit`), Node from `engines.node` (`node-version-file: package.json`) and
 the pnpm store cache of `actions/setup-node`. `pr-title.yml` (one action on
-the PR title) and `release.yml` (release-please and a Docker build) install
-neither Node nor dependencies.
+the PR title), `release.yml` (release-please and a Docker build) and
+`deploy.yml` (moves an image tag) install neither Node nor dependencies.
 
 Jobs and their check names (as GitHub shows them; a job of a called
 workflow is shown as `<caller job> / <called job>`):
@@ -802,8 +834,9 @@ show the named check red and the merge button blocked.
 - [ ] PR title `update stuff` → `commitlint` fails; fixing the title
       re-runs only `commitlint`.
 - [ ] PR from a fork → checks run, no secrets, no image push.
-- [ ] Green PR merged → `release` runs, image `latest` and `sha-<7>` in the
-      registry, release-please release PR updated, Keel rolls out.
+- [ ] Green PR merged → `release` runs, image `sha-<7>` in the registry,
+      release-please release PR updated.
+- [ ] Deploy run with that `sha-<7>` → `production` moved, Keel rolls out.
 - [ ] Second push to `master` → no release or tag deleted.
 - [ ] Re-run of a superseded `master` run → its `sha-<7>` tag is pushed,
       `latest` is unchanged (notice in the job log).

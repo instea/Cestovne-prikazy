@@ -587,7 +587,8 @@ Also:
   `/opt/instea/backup/mongo/dumps/mongo3/`, and
   `/opt/instea/backup/cestaky2-migration/*` (reports contain emails);
 - remove `http://localhost:10082` from the Google OAuth client's origins;
-- move auto-deploy to `latest`
+- optional, only to deploy every merge automatically instead of with the
+  workflow Deploy
   ([`README.md` › At the cutover](README.md#at-the-cutover)): set the
   repository variable `PUSH_LATEST=true`, merge a PR that changes the image
   of `deploy/k8s/app.yml` to `registry.instea.co/cestovne-prikazy:latest`,

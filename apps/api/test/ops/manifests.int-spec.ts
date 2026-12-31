@@ -118,9 +118,9 @@ describe('app.yml', () => {
     );
   });
 
-  it('pulls registry.instea.co/cestovne-prikazy:2.0.0 with the registry secret', () => {
+  it('pulls registry.instea.co/cestovne-prikazy:production with the registry secret', () => {
     expect(pod.imagePullSecrets).toEqual([{ name: 'instea-registry' }]);
-    expect(app.image).toBe('registry.instea.co/cestovne-prikazy:2.0.0');
+    expect(app.image).toBe('registry.instea.co/cestovne-prikazy:production');
     expect(app.imagePullPolicy).toBe('Always');
     expect(app.ports).toEqual([
       expect.objectContaining({ containerPort: 4100 }),

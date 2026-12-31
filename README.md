@@ -275,7 +275,8 @@ required checks are listed in
   with the Conventional Commits types.
 - release-please derives the version and `CHANGELOG.md` from these commits
   and opens a release PR; merging it tags `vX.Y.Z`. Every green `master`
-  build pushes an image that Keel deploys (NFR-11). Details:
+  build pushes an image; the manual workflow `Deploy` puts it into
+  production (NFR-11). Details:
   [`deploy/README.md`](deploy/README.md#release-and-rollout).
 
 ## Data migration from the old app
