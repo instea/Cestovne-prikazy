@@ -9,7 +9,11 @@ import {
   Query,
 } from '@nestjs/common';
 import { LeaveState } from '@leaves/shared/leaves';
-import type { LeaveDto, LeaveSummaryDto } from '@leaves/shared/dto';
+import type {
+  LeaveDto,
+  LeaveMonthsDto,
+  LeaveSummaryDto,
+} from '@leaves/shared/dto';
 import { ErrorCode } from '@leaves/shared/enums';
 import { ApiNoContentResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Authenticated, Roles } from '../auth/access.decorator';
@@ -17,6 +21,7 @@ import { type AuthUser, CurrentUser } from '../auth/auth-user';
 import { ApiErrors } from '../docs/api-errors';
 import { ApiJsonResponse } from '../docs/api-responses';
 import { CreateLeaveDto } from './create-leave.dto';
+import { LeaveMonthsQuery } from './leave-months.query';
 import { LeavesService } from './leaves.service';
 import { ListLeavesQuery } from './list-leaves.query';
 
@@ -44,6 +49,24 @@ export class LeavesController {
   @ApiJsonResponse(200, 'LeaveSummaryDto', { description: 'The summary.' })
   summary(@CurrentUser() user: AuthUser): Promise<LeaveSummaryDto> {
     return this.leaves.summary(user);
+  }
+
+  /** TB-01: the caller's own leaves per month of one year. */
+  @Get('months')
+  @ApiTags('summary')
+  @ApiOperation({
+    summary: 'Own leaves per month',
+    description:
+      "Working-time fund and work days of the caller's approved leaves per " +
+      'type for each month of `year`.',
+  })
+  @ApiJsonResponse(200, 'LeaveMonthsDto', { description: 'The 12 months.' })
+  @ApiErrors([400, ErrorCode.VALIDATION_FAILED])
+  months(
+    @CurrentUser() user: AuthUser,
+    @Query() query: LeaveMonthsQuery,
+  ): Promise<LeaveMonthsDto> {
+    return this.leaves.months(user, Number(query.year));
   }
 
   /** LST-01: all leaves of all users, optional `?state=`. */
@@ -84,7 +107,7 @@ export class LeavesController {
     return this.leaves.create(user, body);
   }
 
-  // `/:id` routes below the literal ones (`summary`).
+  // `/:id` routes below the literal ones (`summary`, `months`).
 
   /** LV-03: owner (any state) or admin (any leave); 204. */
   @Delete(':id')

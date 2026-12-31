@@ -49,6 +49,11 @@ function fromDayNumber(dayNumber: number): IsoDate {
   return new Date(dayNumber * MS_PER_DAY).toISOString().slice(0, 10);
 }
 
+/** `date` moved by `days` calendar days (may be negative). */
+export function addDays(date: IsoDate, days: number): IsoDate {
+  return fromDayNumber(toDayNumber(date) + days);
+}
+
 const holidaysSk = new Holidays('SK');
 const holidayCache = new Map<number, Set<IsoDate>>();
 

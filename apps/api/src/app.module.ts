@@ -12,6 +12,7 @@ import { LeavesModule } from './leaves/leaves.module';
 import { LoggingModule } from './logging/logging.module';
 import { MailModule } from './mail/mail.module';
 import { NotificationsModule } from './notifications/notifications.module';
+import { TimeBalanceModule } from './time-balance/time-balance.module';
 import { UsersApiModule } from './users/users-api.module';
 import { UsersModule } from './users/users.module';
 
@@ -33,6 +34,7 @@ export class AppModule {
         AuditModule,
         LeavesModule,
         AttendanceModule,
+        TimeBalanceModule,
         HealthModule,
         // DOC-02: the API explorer, only outside production (NFR-05).
         ApiDocsModule.forRoot(config),

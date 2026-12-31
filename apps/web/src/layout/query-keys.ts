@@ -13,3 +13,13 @@ export const LEAVES_KEY = ['leaves', { state: undefined }] as const;
 
 /** SUM-01 own summary. */
 export const LEAVE_SUMMARY_KEY = ['leaves', 'summary'] as const;
+
+/**
+ * TB-01 own leaves per month of one year. Under `'leaves'`, so every leave
+ * change refreshes it.
+ */
+export const leaveMonthsKey = (year: number) =>
+  ['leaves', 'months', year] as const;
+
+/** TB-02 own time balance (approved leaves count in it). */
+export const TIME_BALANCE_KEY = ['leaves', 'time-balance'] as const;

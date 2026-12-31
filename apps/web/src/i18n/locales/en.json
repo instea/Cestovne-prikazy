@@ -158,6 +158,32 @@
     "empty": "You have no approved leaves yet.",
     "loadError": "Could not load the summary. Try again."
   },
+  "timeBalance": {
+    "title": "Time balance",
+    "period": "Period",
+    "fund": "Fund (h)",
+    "worked": "Worked (h)",
+    "leave": "Leave (h)",
+    "balance": "Balance (h)",
+    "needed": "Leave needed (days)",
+    "lastMonth": "Last month",
+    "toDate": "This month up to today",
+    "currentMonth": "This whole month, with no more work",
+    "note": "Worked hours come from Toggl; only approved leaves count. The balance up to today includes all of today.",
+    "noToggl": "Your Toggl account is not set up in the company directory, so your hours cannot be shown.",
+    "loading": "Loading hours from Toggl…",
+    "refresh": "Refresh",
+    "refreshing": "Refreshing…",
+    "loadError": "Could not load the time balance. Try again."
+  },
+  "leaveMonths": {
+    "title": "Leave by month",
+    "year": "Year",
+    "month": "Month",
+    "fund": "Fund (h)",
+    "totalDays": "Total days",
+    "yearTotal": "Whole year"
+  },
   "users": {
     "list": {
       "title": "Users",
@@ -305,6 +331,7 @@
     "INTERNAL_ERROR": "Something went wrong. Try again later.",
     "PAYLOAD_TOO_LARGE": "Request body is too large.",
     "METHOD_NOT_ALLOWED": "Method not allowed.",
+    "TOGGL_UNAVAILABLE": "Toggl is not reachable. Try again later.",
     "SSO_UNAVAILABLE": "The company directory is not reachable. Try again later.",
     "UNKNOWN": "Something went wrong. Try again later.",
     "NETWORK_ERROR": "Cannot reach the server. Check your connection."

@@ -8,10 +8,14 @@ import {
 import type {
   AuthConfigDto,
   LeaveDto,
+  LeaveMonthDto,
+  LeaveMonthsDto,
   LeaveSummaryDto,
   LeaveSummaryTypeDto,
   LeaveSummaryYearDto,
   SessionDto,
+  TimeBalanceDto,
+  TimeBalanceLineDto,
   UserDto,
   UserRefDto,
 } from '@leaves/shared/dto';
@@ -222,6 +226,41 @@ export const SCHEMAS = {
   LeaveSummaryDto: objectSchema<LeaveSummaryDto>(
     "The caller's approved leaves per year (descending) and type (SUM-01).",
     { years: arrayOf(schemaRef('LeaveSummaryYearDto')) },
+  ),
+  LeaveMonthDto: objectSchema<LeaveMonthDto>(
+    'One month; `byType` is empty without approved leaves.',
+    {
+      month: integer('1-12.'),
+      fundHours: number('Working days of the month × 8 h.'),
+      byType: arrayOf(schemaRef('LeaveSummaryTypeDto')),
+    },
+  ),
+  LeaveMonthsDto: objectSchema<LeaveMonthsDto>(
+    "The caller's approved leaves per month of one year (TB-01).",
+    { year: integer(), months: arrayOf(schemaRef('LeaveMonthDto')) },
+  ),
+  TimeBalanceLineDto: objectSchema<TimeBalanceLineDto>(
+    'Logged and leave hours of one period against its working-time fund.',
+    {
+      start: date(),
+      end: date(),
+      fundHours: number('Working days × 8 h (public holidays excluded).'),
+      workedHours: number('Toggl hours, rounded to 0.1.'),
+      leaveHours: number('Approved leaves: 8 h a working day, 4 h a half-day.'),
+      balanceHours: number('workedHours + leaveHours - fundHours.'),
+      vacationDaysNeeded: number(
+        'Leave covering a negative balance, rounded up to half days.',
+      ),
+    },
+  ),
+  TimeBalanceDto: objectSchema<TimeBalanceDto>(
+    "The caller's time balance (TB-02); lines are null unless `status` is OK.",
+    {
+      status: { type: 'string', enum: ['OK', 'NOT_EMPLOYEE', 'NO_TOGGL'] },
+      lastMonth: nullable(schemaRef('TimeBalanceLineDto')),
+      currentToDate: nullable(schemaRef('TimeBalanceLineDto')),
+      currentMonth: nullable(schemaRef('TimeBalanceLineDto')),
+    },
   ),
   AuditEntryDto: objectSchema<AuditEntryDto>('An audit log entry (NFR-06).', {
     id: string(),

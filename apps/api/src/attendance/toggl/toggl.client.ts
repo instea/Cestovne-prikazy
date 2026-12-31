@@ -1,5 +1,7 @@
 import { TZDate } from '@date-fns/tz';
+import { type IsoDate, isIsoDate } from '@leaves/shared/workdays';
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
+import { format } from 'date-fns';
 import { APP_CONFIG } from '../../config/config.module';
 import type { AppConfig } from '../../config/env.schema';
 import { discard } from '../../common/discard-body';
@@ -146,6 +148,24 @@ export function entryDayIndex(
   if (start === undefined || (isObject(start) && isEmpty(start)))
     return new TZDate(now().getTime(), timeZone).getDate() - 1;
   return NaN;
+}
+
+/**
+ * TB-02: calendar date (`YYYY-MM-DD`) of an entry's `start` in `timeZone`,
+ * or `null` when it is not a valid date-time string.
+ */
+export function entryDate(start: unknown, timeZone: string): IsoDate | null {
+  if (typeof start !== 'string') return null;
+  const date = LOCAL_ISO.test(start)
+    ? start.slice(0, 10)
+    : zonedDate(new Date(start), timeZone);
+  return isIsoDate(date) ? date : null;
+}
+
+/** Calendar date of `instant` in `timeZone`; `null` for an invalid date. */
+export function zonedDate(instant: Date, timeZone: string): IsoDate | null {
+  if (Number.isNaN(instant.getTime())) return null;
+  return format(new TZDate(instant.getTime(), timeZone), 'yyyy-MM-dd');
 }
 
 /** The per-user slice of the attendance record ATT-04 builds. */

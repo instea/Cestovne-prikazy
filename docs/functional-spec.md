@@ -363,6 +363,7 @@ Who may do what:
 | Create a leave (for self) | ✓ 201 | — | ✓ 201 (for self) | 401 | 401 |
 | See all leaves (list, calendar) | ✓ | ✓ | ✓ | 401 | 401 |
 | See own summary | ✓ | — | ✓ (own only) | 401 | 401 |
+| See own leave by month and time balance | ✓ | — | ✓ (own only) | 401 | 401 |
 | Approve / reject | 403 | 403 | ✓ 200 (also own leave) | 401 | 401 |
 | Delete | ✓ 204 (any state) | 403 | ✓ 204 (any leave) | 401 | 401 |
 
@@ -540,6 +541,56 @@ never changes the API result; it is only logged.
 - Proven by: [`packages/shared/src/summary.spec.ts`](../packages/shared/src/summary.spec.ts),
   [`apps/api/test/leaves/leave-summary.int-spec.ts`](../apps/api/test/leaves/leave-summary.int-spec.ts),
   [`apps/web/src/summary/SummaryPage.spec.tsx`](../apps/web/src/summary/SummaryPage.spec.tsx).
+
+### Leave by month
+
+- Shown on the summary page for one calendar year, by default the current
+  one, with a year switcher. Per month: the **working-time fund** (working
+  days of [section 3](#3-work-day-rules) × 8 hours, so public holidays are
+  excluded) and the work days of the user's own `APPROVED` leaves per type,
+  plus a year total. A leave that crosses a month boundary counts in each
+  month only with its own part.
+- Needs only the app's database, so it works when SSO or Toggl is down.
+- Implemented by: `GET /api/leaves/months`; `buildLeaveMonths` in
+  [`packages/shared/src/time-balance.ts`](../packages/shared/src/time-balance.ts);
+  [`apps/web/src/summary/LeaveMonths.tsx`](../apps/web/src/summary/LeaveMonths.tsx).
+- Proven by: [`packages/shared/src/time-balance.spec.ts`](../packages/shared/src/time-balance.spec.ts),
+  [`apps/api/test/time-balance/time-balance.int-spec.ts`](../apps/api/test/time-balance/time-balance.int-spec.ts),
+  [`apps/web/src/summary/LeaveMonths.spec.tsx`](../apps/web/src/summary/LeaveMonths.spec.tsx).
+
+### Time balance
+
+- Shown on the summary page, own data only (admins too), for last month and
+  the current month: **balance = Toggl hours + leave hours − fund**.
+- The fund is 8 hours per working day for everybody; there is no part-time
+  data. Every type of `APPROVED` leave counts 8 hours per working day and a
+  half-day 4 hours (doctor visits too); overlapping leaves never give more
+  than 8 hours a day. Hours logged on weekends and holidays count. Logged
+  hours are rounded to 0.1 hour.
+- **Leave needed** = the missing hours / 8, rounded up to half days.
+- The current month has two rows: up to and including today (omitted on the
+  last day, when both are equal), and the whole month as if no more hours
+  were logged, with all its approved leaves, future ones included. Example:
+  after 5 working days with 42 hours logged the first is +2 hours.
+- Overtime is paid out monthly: the months are independent and there is no
+  yearly balance.
+- Only for users whose email is an `employee` = `1` record in SSO; for others
+  the section is hidden. An employee without Toggl ids gets a message.
+- SSO or Toggl unavailable → 503 `SSO_UNAVAILABLE` / `TOGGL_UNAVAILABLE`,
+  shown in this section only.
+- It can differ from a result computed from the attendance API: that one
+  has the same code for a full and a half day of `DOCTOR` leave
+  ([section 8](#leave-codes)).
+- Implemented by: `GET /api/time-balance`; `buildTimeBalance`,
+  `vacationDaysNeeded` in
+  [`packages/shared/src/time-balance.ts`](../packages/shared/src/time-balance.ts);
+  `TimeBalanceService` in
+  [`apps/api/src/time-balance/time-balance.service.ts`](../apps/api/src/time-balance/time-balance.service.ts);
+  [`apps/web/src/summary/TimeBalance.tsx`](../apps/web/src/summary/TimeBalance.tsx).
+- Proven by: [`packages/shared/src/time-balance.spec.ts`](../packages/shared/src/time-balance.spec.ts),
+  [`apps/api/src/time-balance/time-balance.service.spec.ts`](../apps/api/src/time-balance/time-balance.service.spec.ts),
+  [`apps/api/test/time-balance/time-balance.int-spec.ts`](../apps/api/test/time-balance/time-balance.int-spec.ts),
+  [`apps/web/src/summary/TimeBalance.spec.tsx`](../apps/web/src/summary/TimeBalance.spec.tsx).
 
 ### Deactivated and anonymized users
 

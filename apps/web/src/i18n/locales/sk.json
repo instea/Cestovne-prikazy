@@ -160,6 +160,32 @@
     "empty": "Zatiaľ nemáte žiadne schválené neprítomnosti.",
     "loadError": "Prehľad sa nepodarilo načítať. Skúste to znova."
   },
+  "timeBalance": {
+    "title": "Fond pracovného času",
+    "period": "Obdobie",
+    "fund": "Fond (h)",
+    "worked": "Odpracované (h)",
+    "leave": "Neprítomnosť (h)",
+    "balance": "Rozdiel (h)",
+    "needed": "Potrebná dovolenka (dni)",
+    "lastMonth": "Minulý mesiac",
+    "toDate": "Tento mesiac k dnešnému dňu",
+    "currentMonth": "Celý tento mesiac bez ďalšej práce",
+    "note": "Odpracované hodiny sú z Togglu, počítajú sa len schválené neprítomnosti. Rozdiel k dnešnému dňu zahŕňa celý dnešný deň.",
+    "noToggl": "Vo firemnom adresári nemáte nastavený Toggl účet, preto sa hodiny nedajú zobraziť.",
+    "loading": "Načítavajú sa hodiny z Togglu…",
+    "refresh": "Obnoviť",
+    "refreshing": "Obnovuje sa…",
+    "loadError": "Fond pracovného času sa nepodarilo načítať. Skúste to znova."
+  },
+  "leaveMonths": {
+    "title": "Neprítomnosti po mesiacoch",
+    "year": "Rok",
+    "month": "Mesiac",
+    "fund": "Fond (h)",
+    "totalDays": "Spolu dní",
+    "yearTotal": "Celý rok"
+  },
   "users": {
     "list": {
       "title": "Používatelia",
@@ -307,6 +333,7 @@
     "INTERNAL_ERROR": "Niečo sa pokazilo. Skúste to neskôr.",
     "PAYLOAD_TOO_LARGE": "Požiadavka je príliš veľká.",
     "METHOD_NOT_ALLOWED": "Metóda nie je povolená.",
+    "TOGGL_UNAVAILABLE": "Toggl nie je dostupný. Skúste to neskôr.",
     "SSO_UNAVAILABLE": "Firemný adresár nie je dostupný. Skúste to neskôr.",
     "UNKNOWN": "Niečo sa pokazilo. Skúste to neskôr.",
     "NETWORK_ERROR": "Server nie je dostupný. Skontrolujte pripojenie."

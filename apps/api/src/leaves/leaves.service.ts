@@ -1,10 +1,15 @@
 import { Injectable } from '@nestjs/common';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
-import type { LeaveDto, LeaveSummaryDto } from '@leaves/shared/dto';
+import type {
+  LeaveDto,
+  LeaveMonthsDto,
+  LeaveSummaryDto,
+} from '@leaves/shared/dto';
 import { ErrorCode } from '@leaves/shared/enums';
 import { LeaveState } from '@leaves/shared/leaves';
-import { buildLeaveSummary } from '@leaves/shared/summary';
-import { leaveWorkDays } from '@leaves/shared/workdays';
+import { buildLeaveSummary, type SummaryLeave } from '@leaves/shared/summary';
+import { buildLeaveMonths, monthDates } from '@leaves/shared/time-balance';
+import { type IsoDate, leaveWorkDays } from '@leaves/shared/workdays';
 import type { Connection, Model } from 'mongoose';
 import {
   leaveCreatedDetails,
@@ -255,5 +260,32 @@ export class LeavesService {
       .select({ startDate: 1, endDate: 1, isHalfDay: 1, type: 1, state: 1 })
       .lean();
     return buildLeaveSummary(docs);
+  }
+
+  /** TB-01: the caller's own APPROVED leaves per month of `year`. */
+  async months(caller: AuthUser, year: number): Promise<LeaveMonthsDto> {
+    const docs = await this.approvedBetween(
+      caller.id,
+      monthDates(year, 1).start,
+      monthDates(year, 12).end,
+    );
+    return buildLeaveMonths(docs, year);
+  }
+
+  /** APPROVED leaves of one user overlapping `[start, end]` (TB-01, TB-02). */
+  approvedBetween(
+    requesterId: string,
+    start: IsoDate,
+    end: IsoDate,
+  ): Promise<SummaryLeave[]> {
+    return this.leaves
+      .find({
+        requesterId,
+        state: LeaveState.APPROVED,
+        startDate: { $lte: end },
+        endDate: { $gte: start },
+      })
+      .select({ startDate: 1, endDate: 1, isHalfDay: 1, type: 1, state: 1 })
+      .lean();
   }
 }

@@ -7,12 +7,15 @@ import { formatNumber } from '../i18n/format';
 import { LEAVE_SUMMARY_KEY } from '../layout/query-keys';
 import { LoadError } from '../ui/LoadError';
 import { Spinner } from '../ui/Spinner';
+import { LeaveMonths } from './LeaveMonths';
+import { TimeBalance } from './TimeBalance';
 
 /**
  * SUM-01 `/summary`: work days of the caller's APPROVED leaves per year
  * (descending) and type. The query key starts with `'leaves'`, so leave
  * create / delete / approve / reject invalidate it; reopening the page
- * always refetches.
+ * always refetches. Above it the time balance (TB-02) and the leaves per
+ * month (TB-01); each part loads and fails on its own.
  */
 export function SummaryPage() {
   const { t } = useTranslation();
@@ -29,6 +32,8 @@ export function SummaryPage() {
   return (
     <div className="page">
       <h1 className="page-title">{t('summary.title')}</h1>
+      <TimeBalance />
+      <LeaveMonths leaveYears={years?.map((y) => y.year) ?? []} />
       {summary.isPending && <Spinner label={t('common.loading')} />}
       {summary.isError && (
         <LoadError

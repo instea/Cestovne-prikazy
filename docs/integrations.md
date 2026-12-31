@@ -30,8 +30,8 @@ integration breaks, and who signs off contract changes.
 | Integration | Direction | Protocol | Authentication | Used by | Owner on the other side |
 | --- | --- | --- | --- | --- | --- |
 | [Google Identity](#google-identity-sign-in) | browser → Google; app → Google | OAuth 2.0 / OIDC ID token | OAuth client id (public) | Sign-in (AUTH-01) | Instea Google Workspace admin `<to confirm>` |
-| [SSO meta API](#sso-meta-api-employee-directory) | app → SSO | HTTPS JSON, `GET` | HTTP Basic (`SSO_USERNAME` / `SSO_PASSWORD`) | Attendance (ATT-02), GDPR erasure (NFR-08) | Instea SSO maintainer `<to confirm>` |
-| [Toggl Reports v3](#toggl-track-reports-api-v3) | app → Toggl | HTTPS JSON, `POST`, paged | HTTP Basic, per-user API token from SSO | Attendance (ATT-03) | Toggl (vendor); Instea Toggl workspace admin `<to confirm>` |
+| [SSO meta API](#sso-meta-api-employee-directory) | app → SSO | HTTPS JSON, `GET` | HTTP Basic (`SSO_USERNAME` / `SSO_PASSWORD`) | Attendance (ATT-02), GDPR erasure (NFR-08), time balance (TB-02) | Instea SSO maintainer `<to confirm>` |
+| [Toggl Reports v3](#toggl-track-reports-api-v3) | app → Toggl | HTTPS JSON, `POST`, paged | HTTP Basic, per-user API token from SSO | Attendance (ATT-03), time balance (TB-02) | Toggl (vendor); Instea Toggl workspace admin `<to confirm>` |
 | [SMTP](#smtp-gmail) | app → Gmail | SMTP over TLS (465) | `SMTP_USER` / `SMTP_PASSWORD` | Leave emails (NOT-01..03) | Google (vendor); mailbox `automation@instea.co` owner `<to confirm>` |
 | [Attendance consumer](#attendance-consumer-m2m) | consumer → app | HTTPS JSON, `GET` | HTTP Basic (`M2M_USERNAME` / `M2M_PASSWORD`) | `GET /api/attendence/:year/:month` (ATT-01) | `<to confirm>` |
 
@@ -62,7 +62,7 @@ into the app except the attendance consumer.
 | Data in | Array of `{ name, email, keys: [{ key, value }] }`; used keys `togglUserId`, `togglWorkspaceId`, `togglApiToken`, `employee`, `contractType`. Flattened in the old key order; later duplicate keys win. |
 | Data out | None (no body). |
 | Authentication | HTTP Basic `SSO_USERNAME:SSO_PASSWORD` (Secret). The `Authorization` header is dropped on a redirect to another origin. |
-| Failure | 30 s timeout, at most 5 redirects; any non-2xx, non-JSON or malformed body, network error or timeout → `SsoUnavailableError`. Attendance answers `500 {"message":"Cannot get data from SSO, try again later."}` (old text); GDPR erasure answers `503 SSO_UNAVAILABLE`. No retry. |
+| Failure | 30 s timeout, at most 5 redirects; any non-2xx, non-JSON or malformed body, network error or timeout → `SsoUnavailableError`. Attendance answers `500 {"message":"Cannot get data from SSO, try again later."}` (old text); GDPR erasure and the time balance answer `503 SSO_UNAVAILABLE`. No retry. |
 | Code | [`apps/api/src/attendance/sso/sso.client.ts`](../apps/api/src/attendance/sso/sso.client.ts) |
 | Test double | HTTP fake serving the versioned fixtures in [`packages/shared/test-fixtures/contracts/`](../packages/shared/test-fixtures/contracts/sso.basic.json) (`sso.*.json`); E2E stack service `sso-mock`. |
 | Tests | [`sso.contract.int-spec.ts`](../apps/api/test/contract/sso.contract.int-spec.ts), [`sso.client.spec.ts`](../apps/api/src/attendance/sso/sso.client.spec.ts) (timeout, redirects, malformed bodies), parity harness (recorded production answers in the rehearsal) |
@@ -72,12 +72,12 @@ into the app except the attendance consumer.
 | – | – |
 | --- | --- |
 | Purpose | Hours logged per employee per day for the attendance output. |
-| Endpoint | `POST ${TOGGL_REPORTS_BASE_URL}/workspace/{togglWorkspaceId}/search/time_entries`, production base `https://api.track.toggl.com/reports/api/v3`. One call sequence per SSO employee with `employee === '1'` and a `togglWorkspaceId`, employees one after another. |
+| Endpoint | `POST ${TOGGL_REPORTS_BASE_URL}/workspace/{togglWorkspaceId}/search/time_entries`, production base `https://api.track.toggl.com/reports/api/v3`. One call sequence per SSO employee with `employee === '1'` and a `togglWorkspaceId`, employees one after another. The time balance makes one call sequence for the signed-in employee over last and the current month. |
 | Data out | JSON body `{ start_date, end_date, user_ids: [togglUserId] }` in this key order, plus `first_row_number` on later pages. |
 | Data in | Array of `{ user_id, time_entries: [{ seconds, start }] }`; paging by the `X-Next-Row-Number` response header. Hours = `seconds / 60 / 60`, summed by the entry's start day in `DEFAULT_TIMEZONE`. |
 | Authentication | HTTP Basic `<togglApiToken>:api_token`, the token of each employee from the SSO directory (not app configuration). Never logged; dropped on a cross-origin redirect. |
 | Rate limiting | A fixed 500 ms pause after every page (the old behavior). A `429` is not retried. |
-| Failure | 30 s timeout per page, at most 5 redirects; any non-2xx (including `401`, `402`, `429`), non-JSON body or a row for an unrequested `user_id` → `TogglUnavailableError` → attendance `500 {"message":"Cannot get data from Toggl, try again later."}` (old text). No partial data. |
+| Failure | 30 s timeout per page, at most 5 redirects; any non-2xx (including `401`, `402`, `429`), non-JSON body or a row for an unrequested `user_id` → `TogglUnavailableError` → attendance `500 {"message":"Cannot get data from Toggl, try again later."}` (old text); the time balance answers `503 TOGGL_UNAVAILABLE`. No partial data. |
 | Code | [`apps/api/src/attendance/toggl/toggl.client.ts`](../apps/api/src/attendance/toggl/toggl.client.ts) |
 | Test double | HTTP fake with paged fixtures (`toggl.*.json` in [`packages/shared/test-fixtures/contracts/`](../packages/shared/test-fixtures/contracts/toggl.single-page.json)) and error injection. |
 | Tests | [`toggl.contract.int-spec.ts`](../apps/api/test/contract/toggl.contract.int-spec.ts), [`toggl.client.spec.ts`](../apps/api/src/attendance/toggl/toggl.client.spec.ts), [`toggl.int-spec.ts`](../apps/api/test/attendance/toggl.int-spec.ts), parity harness |
